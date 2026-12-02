@@ -30,8 +30,25 @@ jobs:
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v6
 
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: web/package-lock.json
+
       - name: Run KMP Core & Compose Unit Tests + ABI Checks
-        run: ./gradlew :deponder-core:jvmTest :deponder-compose:desktopTest :deponder-compose:testAndroidHostTest :deponder-core:checkKotlinAbi :deponder-compose:checkKotlinAbi
+        run: ./gradlew :deponder-core:jvmTest :deponder-core:jsNodeTest :deponder-web-core:jsNodeTest :deponder-compose:desktopTest :deponder-compose:testAndroidHostTest :deponder-core:checkKotlinAbi :deponder-compose:checkKotlinAbi
+
+      - name: Assemble Pure Web JS(IR) Bridge & Verify Web Packages
+        run: |
+          ./gradlew :deponder-web-core:assembleDeponderWebCorePackage
+          npm --prefix web ci
+          npm --prefix web run build
+          npm --prefix web run typecheck
+          npm --prefix web test
+          npm --prefix web run playground:typecheck
+          npm --prefix web run playground:build
 
       - name: Run Android Unit Tests, Lint & ABI Check
         run: ./gradlew :deponder:testDebugUnitTest :deponder:lintRelease :deponder:apiCheck
