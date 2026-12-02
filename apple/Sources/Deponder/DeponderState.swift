@@ -214,13 +214,10 @@ public final class DeponderState {
     private var displayLinkDriver: DisplayLinkDriver?
 
     @ObservationIgnored
+    private nonisolated let displayLinkHolder = DisplayLinkHolder()
+
+    @ObservationIgnored
     private var fallbackLoopTask: Task<Void, Never>?
-
-    @ObservationIgnored
-    private var asyncStepTask: Task<Void, Never>?
-
-    @ObservationIgnored
-    private var isAsyncStepInFlight: Bool = false
 
     public init(physics: RootPhysics = .default) {
         self.physics = physics
@@ -230,7 +227,11 @@ public final class DeponderState {
 
     deinit {
         fallbackLoopTask?.cancel()
-        asyncStepTask?.cancel()
+        displayLinkHolder.invalidate()
+    }
+
+    private var hasActiveBodies: Bool {
+        !planetRecordsByToken.isEmpty || !world.bodies.isEmpty
     }
 
     private static func clamp(_ value: Float, min minValue: Float, max maxValue: Float) -> Float {
@@ -250,7 +251,7 @@ public final class DeponderState {
             reheatSimulation: false
         )
         world.refreshRubberPoses(scale: clampedScale)
-        completeReduction(energized: !world.bodies.isEmpty ? true : nil, syncSlots: true)
+        completeReduction(energized: hasActiveBodies ? true : nil, syncSlots: true)
     }
 
     public func submitScale(_ newScale: Float) {
@@ -261,7 +262,7 @@ public final class DeponderState {
         }
         scale = clamped
         world.refreshRubberPoses(scale: clamped)
-        completeReduction(energized: !world.bodies.isEmpty ? true : nil, syncSlots: true)
+        completeReduction(energized: hasActiveBodies ? true : nil, syncSlots: true)
     }
 
     public func submitRubberElasticity(_ elasticity: Float) {
@@ -269,7 +270,10 @@ public final class DeponderState {
         let changed = world.rubbers.contains { abs($0.spec.elasticity - elasticity) > 1e-6 }
         world.updateAllRubbersElasticity(elasticity: elasticity)
         if changed {
-            completeReduction(energized: true, syncSlots: true)
+            for record in rubberRecordsByToken.values {
+                record.physics = record.physics.withElasticity(elasticity: elasticity)
+            }
+            completeReduction(energized: hasActiveBodies ? true : nil, syncSlots: true)
         }
     }
 
@@ -283,8 +287,9 @@ public final class DeponderState {
     }
 
     public func unfold() {
-        if world.bodies.isEmpty || viewportWidth <= 0 || viewportHeight <= 0 {
+        if !hasActiveBodies || viewportWidth <= 0 || viewportHeight <= 0 {
             pendingUnfold = true
+            completeReduction(energized: true, syncSlots: false)
             return
         }
         pendingUnfold = false
@@ -323,6 +328,13 @@ public final class DeponderState {
     public func bringToFront(id: String) {
         nextZOrder += 1
         zOrderByPlanetId[id] = nextZOrder
+        if nextZOrder >= 1024 {
+            let sorted = zOrderByPlanetId.sorted { $0.value < $1.value }
+            for (index, entry) in sorted.enumerated() {
+                zOrderByPlanetId[entry.key] = Double(index + 1)
+            }
+            nextZOrder = Double(sorted.count)
+        }
         syncVisualSlots()
     }
 
@@ -332,7 +344,7 @@ public final class DeponderState {
 
     @discardableResult
     public func stepFrame(dtSeconds: Float) -> Bool {
-        if pendingUnfold && !world.bodies.isEmpty && viewportWidth > 0 && viewportHeight > 0 {
+        if pendingUnfold && hasActiveBodies && viewportWidth > 0 && viewportHeight > 0 {
             pendingUnfold = false
             world.unfold()
         }
@@ -375,7 +387,7 @@ public final class DeponderState {
             world.setBodyPressed(id: body.spec.id, pressed: false)
             releasedAny = true
         }
-        if releasedAny && !world.bodies.isEmpty {
+        if releasedAny && hasActiveBodies {
             energyAwake = true
         }
         hostToken = nil
@@ -391,11 +403,7 @@ public final class DeponderState {
         viewportWidth = safeWidth
         viewportHeight = safeHeight
         world.updateViewport(widthPx: safeWidth, heightPx: safeHeight)
-        if pendingUnfold && !world.bodies.isEmpty && safeWidth > 0 && safeHeight > 0 {
-            pendingUnfold = false
-            world.unfold()
-        }
-        completeReduction(energized: !world.bodies.isEmpty ? true : nil, syncSlots: true)
+        completeReduction(energized: hasActiveBodies ? true : nil, syncSlots: true)
     }
 
     internal func syncPlanet(
@@ -443,10 +451,6 @@ public final class DeponderState {
             scale: scale
         )
         world.setBodySize(id: id, widthPx: width, heightPx: height, scale: scale)
-        if pendingUnfold && viewportWidth > 0 && viewportHeight > 0 {
-            pendingUnfold = false
-            world.unfold()
-        }
         completeReduction(energized: true, syncSlots: true)
     }
 
@@ -459,7 +463,7 @@ public final class DeponderState {
             activePlanetsById.removeValue(forKey: record.id)
             _ = world.removePlanet(id: record.id, scale: scale)
         }
-        completeReduction(energized: !world.bodies.isEmpty, syncSlots: true)
+        completeReduction(energized: hasActiveBodies, syncSlots: true)
     }
 
     internal func planetRecord(for id: String) -> PlanetRecord? {
@@ -589,7 +593,7 @@ public final class DeponderState {
             activeRubbersByKey.removeValue(forKey: bucket)
             _ = world.removeRubber(key: record.edgeKey, scale: scale)
         }
-        completeReduction(energized: !world.bodies.isEmpty ? true : nil, syncSlots: true)
+        completeReduction(energized: hasActiveBodies ? true : nil, syncSlots: true)
     }
 
     internal func rubberRecord(for key: EdgeKey) -> RubberRecord? {
@@ -678,7 +682,7 @@ public final class DeponderState {
     }
 
     private func syncLoopState() {
-        let hasTopology = !world.bodies.isEmpty
+        let hasTopology = hasActiveBodies
         let nextAwake = hostToken != nil && hasTopology && energyAwake
         if isAwake != nextAwake {
             isAwake = nextAwake
@@ -695,7 +699,7 @@ public final class DeponderState {
             return
         }
 
-        if let driver = DisplayLinkDriver.make(onTick: { [weak self] dtSeconds in
+        if let driver = DisplayLinkDriver.make(holder: displayLinkHolder, onTick: { [weak self] dtSeconds in
             guard let self, self.isAwake else { return false }
             self.driveFrameTick(dtSeconds: dtSeconds)
             return self.isAwake
@@ -724,97 +728,116 @@ public final class DeponderState {
     }
 
     private func driveFrameTick(dtSeconds: Float) {
-        if world.bodies.count < 256 {
-            _ = stepFrame(dtSeconds: dtSeconds)
-            return
-        }
-        guard !isAsyncStepInFlight else { return }
-        isAsyncStepInFlight = true
-        let worldBox = SendableSimulationWorldBox(world: world)
-        let currentScale = scale
-        asyncStepTask = Task { @MainActor [weak self] in
-            guard let self else { return }
-            defer {
-                self.isAsyncStepInFlight = false
-                self.asyncStepTask = nil
-            }
-            if self.pendingUnfold && !self.world.bodies.isEmpty && self.viewportWidth > 0 && self.viewportHeight > 0 {
-                self.pendingUnfold = false
-                self.world.unfold()
-            }
-            do {
-                let keepRunning = try await worldBox.world.step(dtSeconds: dtSeconds, scale: currentScale)
-                guard !Task.isCancelled else { return }
-                self.completeReduction(energized: keepRunning ? nil : false, syncSlots: true)
-            } catch {
-                if !Task.isCancelled {
-                    self.completeReduction(energized: false, syncSlots: true)
-                }
-            }
-        }
+        _ = stepFrame(dtSeconds: dtSeconds)
     }
 
     private func stopFrameLoop() {
         displayLinkDriver?.stop()
         displayLinkDriver = nil
+        displayLinkHolder.invalidate()
         fallbackLoopTask?.cancel()
         fallbackLoopTask = nil
-        asyncStepTask?.cancel()
-        asyncStepTask = nil
-        isAsyncStepInFlight = false
     }
 }
 
-private struct SendableSimulationWorldBox: @unchecked Sendable {
-    let world: SimulationWorld
+private final class DisplayLinkHolder: @unchecked Sendable {
+    private let lock = NSLock()
+    private var link: CADisplayLink?
+
+    func set(_ newLink: CADisplayLink?) {
+        lock.lock()
+        let old = link
+        link = newLink
+        lock.unlock()
+        if let old, old !== newLink {
+            old.invalidate()
+        }
+    }
+
+    func invalidate() {
+        lock.lock()
+        let old = link
+        link = nil
+        lock.unlock()
+        old?.invalidate()
+    }
 }
 
 @MainActor
-private final class DisplayLinkDriver: NSObject {
-    private let onTick: (Float) -> Bool
-    private var displayLink: CADisplayLink?
-    private var lastTimestamp: CFTimeInterval = 0
+private final class DisplayLinkWeakProxy: NSObject {
+    weak var target: DisplayLinkDriver?
 
-    private init(displayLink: CADisplayLink?, onTick: @escaping (Float) -> Bool) {
+    @objc func handleFrame(_ link: CADisplayLink) {
+        target?.handleFrame(link)
+    }
+}
+
+@MainActor
+private final class DisplayLinkDriver {
+    private let holder: DisplayLinkHolder
+    private let onTick: (Float) -> Bool
+    private var lastTimestamp: CFTimeInterval?
+    private var proxy: DisplayLinkWeakProxy?
+
+    private init(holder: DisplayLinkHolder, onTick: @escaping (Float) -> Bool) {
+        self.holder = holder
         self.onTick = onTick
-        super.init()
-        self.displayLink = displayLink
     }
 
-    static func make(onTick: @escaping (Float) -> Bool) -> DisplayLinkDriver? {
-        let driver = DisplayLinkDriver(displayLink: nil, onTick: onTick)
-        #if os(iOS)
-        let link = CADisplayLink(target: driver, selector: #selector(handleFrame(_:)))
-        driver.displayLink = link
-        return driver
-        #elseif os(macOS)
-        guard let screen = NSScreen.main else {
+    static func make(holder: DisplayLinkHolder, onTick: @escaping (Float) -> Bool) -> DisplayLinkDriver? {
+        let driver = DisplayLinkDriver(holder: holder, onTick: onTick)
+        guard driver.ensureDisplayLink() != nil else {
             return nil
         }
-        let link = screen.displayLink(target: driver, selector: #selector(handleFrame(_:)))
-        driver.displayLink = link
         return driver
+    }
+
+    private func createPlatformDisplayLink(proxy: DisplayLinkWeakProxy) -> CADisplayLink? {
+        #if os(iOS)
+        return CADisplayLink(target: proxy, selector: #selector(DisplayLinkWeakProxy.handleFrame(_:)))
+        #elseif os(macOS)
+        let selector = #selector(DisplayLinkWeakProxy.handleFrame(_:))
+        if let window = NSApplication.shared.keyWindow ?? NSApplication.shared.mainWindow {
+            return window.displayLink(target: proxy, selector: selector)
+        }
+        if let screen = NSScreen.main ?? NSScreen.screens.first {
+            return screen.displayLink(target: proxy, selector: selector)
+        }
+        return nil
         #else
         return nil
         #endif
     }
 
+    private func ensureDisplayLink() -> CADisplayLink? {
+        let weakProxy = DisplayLinkWeakProxy()
+        weakProxy.target = self
+        guard let link = createPlatformDisplayLink(proxy: weakProxy) else {
+            return nil
+        }
+        proxy = weakProxy
+        holder.set(link)
+        return link
+    }
+
     func start() {
-        lastTimestamp = 0
-        displayLink?.add(to: .main, forMode: .common)
+        lastTimestamp = nil
+        let link = ensureDisplayLink()
+        link?.add(to: .main, forMode: .common)
     }
 
     func stop() {
-        displayLink?.invalidate()
-        displayLink = nil
+        lastTimestamp = nil
+        proxy?.target = nil
+        proxy = nil
+        holder.invalidate()
     }
 
-    @objc private func handleFrame(_ link: CADisplayLink) {
+    fileprivate func handleFrame(_ link: CADisplayLink) {
         let timestamp = link.timestamp
         let dt: Float
-        if lastTimestamp > 0 {
-            let delta = timestamp - lastTimestamp
-            dt = Float(max(0.001, min(0.05, delta)))
+        if let prev = lastTimestamp, timestamp > prev {
+            dt = Float(max(0.001, min(0.05, timestamp - prev)))
         } else {
             let duration = link.targetTimestamp - timestamp
             dt = duration > 0 ? Float(max(0.001, min(0.05, duration))) : (1.0 / 60.0)

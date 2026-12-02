@@ -466,6 +466,7 @@ class PhysicsKernelTest {
             assertEquals(115f, world.bodyOf("n0")!!.y, 1e-3f)
         }
 
+        world.tier3Dispatcher = StandardTestDispatcher(testScheduler)
         var active = true
         var steps = 0
         while (active && steps < 900) {
@@ -1007,6 +1008,7 @@ class PhysicsKernelTest {
         val tier3World = SimulationWorld(
             RootPhysics().toEnvironmentSpec(density = 1.0f),
         )
+        tier3World.tier3Dispatcher = StandardTestDispatcher(testScheduler)
         tier3World.updateViewport(2800f, 2200f)
         val t3Planets = (0 until 280).map { PlanetSpec(id = "g$it") }
         val t3Edges = ArrayList<RubberSpec>()
@@ -1404,5 +1406,163 @@ class PhysicsKernelTest {
             guard += 1
         }
         assertFalse(syncActive, "Simulation should settle cleanly via stepSync")
+    }
+
+    @Test
+    fun environmentSpec_rejectsNonFiniteAndInvalidBounds() {
+        assertFailsWith<IllegalArgumentException> { EnvironmentSpec(initScale = Float.NaN) }
+        assertFailsWith<IllegalArgumentException> { EnvironmentSpec(minScale = 0f) }
+        assertFailsWith<IllegalArgumentException> { EnvironmentSpec(minScale = 2f, maxScale = 1f) }
+        assertFailsWith<IllegalArgumentException> { EnvironmentSpec(airDamping = -0.1f) }
+        assertFailsWith<IllegalArgumentException> { EnvironmentSpec(wallRepulsionPx = Float.POSITIVE_INFINITY) }
+        assertFailsWith<IllegalArgumentException> { EnvironmentSpec(wallElasticityStart = -1f) }
+        assertFailsWith<IllegalArgumentException> { EnvironmentSpec(wallElasticityTop = Float.NaN) }
+        assertFailsWith<IllegalArgumentException> { EnvironmentSpec(wallElasticityEnd = -0.5f) }
+        assertFailsWith<IllegalArgumentException> { EnvironmentSpec(wallElasticityBottom = Float.POSITIVE_INFINITY) }
+        assertFailsWith<IllegalArgumentException> { EnvironmentSpec(infiniteChargeStrength = -1f) }
+        assertFailsWith<IllegalArgumentException> { EnvironmentSpec(restSpeedPxPerSec = -1f) }
+        assertFailsWith<IllegalArgumentException> { EnvironmentSpec(restAccelPxPerSecSq = Float.NaN) }
+        assertFailsWith<IllegalArgumentException> { EnvironmentSpec(settleDurationSeconds = -0.1f) }
+        // Infinite sentinel wallRepulsionPx < 0f remains valid.
+        assertEquals(DeponderDefaults.INFINITE_RANGE, EnvironmentSpec(wallRepulsionPx = -1f).wallRepulsionPx, 0f)
+    }
+
+    @Test
+    fun ensureBuffers_growthDuringActiveUnfold_preservesUnfoldTargets() = runTest {
+        val world = SimulationWorld(RootPhysics().toEnvironmentSpec(density = 1.0f))
+        world.updateViewport(2000f, 2000f)
+
+        val initialPlanets = (0 until 20).map { PlanetSpec("p$it", repulsionRadiusPx = 0f) }
+        val initialEdges = (0 until 19).map { i -> RubberSpec("p$i", "p${i + 1}", naturalLengthPx = 60f) }
+        world.syncTopology(initialPlanets, initialEdges) { Vec2(1000f, 1000f) }
+        world.unfold()
+        // First step solves unfold around viewport center (1000, 1000) and starts the 0.85s glide.
+        world.stepSync(0.016f, 1.0f)
+        val anchorBeforeGrowth = world.bodyOf("p0")!!
+        val targetBeforeX = anchorBeforeGrowth.unfoldTargetX
+        val targetBeforeY = anchorBeforeGrowth.unfoldTargetY
+        assertTrue(targetBeforeX > 400f && targetBeforeY > 400f)
+
+        // Expand body count > default bufCap (64) while unfold is still active.
+        for (i in 20 until 90) {
+            world.upsertPlanet(PlanetSpec("p$i", repulsionRadiusPx = 0f), 1000f + i, 1000f)
+        }
+        repeat(10) {
+            world.stepSync(0.016f, 1.0f)
+        }
+
+        val anchorAfterGrowth = world.bodyOf("p0")!!
+        assertEquals(targetBeforeX, anchorAfterGrowth.unfoldTargetX, 1e-4f)
+        assertEquals(targetBeforeY, anchorAfterGrowth.unfoldTargetY, 1e-4f)
+        assertTrue(
+            anchorAfterGrowth.x > 400f && anchorAfterGrowth.y > 400f,
+            "Growing internal buffers mid-unfold must never zero targets toward origin; got (${anchorAfterGrowth.x}, ${anchorAfterGrowth.y})",
+        )
+    }
+
+    @Test
+    fun syncTopology_duplicatePlanetIds_preservesProviderAlignment() {
+        val world = SimulationWorld(RootPhysics().toEnvironmentSpec(density = 1.0f))
+        world.updateViewport(1000f, 1000f)
+
+        val planets = listOf(
+            PlanetSpec("dup", mass = 1.0f),
+            PlanetSpec("dup", mass = 2.5f),
+            PlanetSpec("other", mass = 1.5f),
+        )
+        world.syncTopology(planets, emptyList()) { spec ->
+            when (spec.id) {
+                "dup" -> Vec2(120f, 220f)
+                "other" -> Vec2(640f, 480f)
+                else -> Vec2.Zero
+            }
+        }
+
+        assertEquals(2, world.bodies.size)
+        assertEquals(2.5f, world.bodyOf("dup")!!.spec.mass, 1e-4f)
+        assertEquals(640f, world.bodyOf("other")!!.x, 1e-4f)
+        assertEquals(480f, world.bodyOf("other")!!.y, 1e-4f)
+    }
+
+    @Test
+    fun unfold_deep1500NodeChain_avoidsStackOverflowAndProducesFiniteLayout() {
+        val nodeCount = 1500
+        val unfolder = TopologicalUnfolder()
+        // Root triangle core (0-1-2) + 1497-node deep linear subtree attached at node 0.
+        val edgeCount = 3 + (nodeCount - 3)
+        val edgeStart = IntArray(edgeCount)
+        val edgeEnd = IntArray(edgeCount)
+        val edgeLength = FloatArray(edgeCount) { 40f }
+        edgeStart[0] = 0; edgeEnd[0] = 1
+        edgeStart[1] = 1; edgeEnd[1] = 2
+        edgeStart[2] = 2; edgeEnd[2] = 0
+        var eIdx = 3
+        edgeStart[eIdx] = 0; edgeEnd[eIdx] = 3; eIdx += 1
+        for (i in 3 until nodeCount - 1) {
+            edgeStart[eIdx] = i
+            edgeEnd[eIdx] = i + 1
+            eIdx += 1
+        }
+        val curX = FloatArray(nodeCount) { 1000f }
+        val curY = FloatArray(nodeCount) { 1000f }
+        val locked = BooleanArray(nodeCount)
+        val established = BooleanArray(nodeCount)
+        val outX = FloatArray(nodeCount)
+        val outY = FloatArray(nodeCount)
+
+        val solved = unfolder.solve(
+            n = nodeCount,
+            curX = curX,
+            curY = curY,
+            locked = locked,
+            established = established,
+            edgeCount = edgeCount,
+            edgeStart = edgeStart,
+            edgeEnd = edgeEnd,
+            edgeLength = edgeLength,
+            viewportWidth = 4000f,
+            viewportHeight = 4000f,
+            wallRepulsionPx = 40f,
+            clampedScale = 1.0f,
+            outTargetX = outX,
+            outTargetY = outY,
+        )
+        assertTrue(solved)
+        for (i in 0 until nodeCount) {
+            assertTrue(outX[i].isFinite() && outY[i].isFinite(), "Non-finite unfold target at node $i")
+        }
+    }
+
+    @Test
+    fun tier3_dragCancelDuringInFlightStep_cancelsUnfoldCleanly() = runTest {
+        val world = SimulationWorld(RootPhysics().toEnvironmentSpec(density = 1.0f))
+        world.updateViewport(2000f, 2000f)
+        val planets = (0 until 260).map { PlanetSpec("n$it", repulsionRadiusPx = 0f) }
+        val edges = (0 until 259).map { i -> RubberSpec("n$i", "n${i + 1}", elasticity = 0.5f, naturalLengthPx = 60f) }
+        world.syncTopology(planets, edges) { spec ->
+            val i = spec.id.removePrefix("n").toInt()
+            Vec2(300f + (i % 16) * 80f, 300f + (i / 16) * 80f)
+        }
+        world.tier3Dispatcher = StandardTestDispatcher(testScheduler)
+        world.unfold()
+
+        val deferred = async(start = CoroutineStart.UNDISPATCHED) {
+            world.step(0.016f, 1.0f)
+        }
+        // User grabs & drags while Tier-3 worker is suspended in-flight.
+        world.setBodyPressed("n0", true)
+        world.setBodyPosition("n0", 512f, 612f)
+        world.setBodyPressed("n0", false)
+        testScheduler.advanceUntilIdle()
+        deferred.await()
+
+        val xAfterCommit = world.bodyOf("n100")!!.x
+        world.step(0.016f, 1.0f)
+        // Pressed drag canceled the active unfold, so Tier-3 commit must not resurrect unfoldRemainingSeconds.
+        assertEquals(512f, world.bodyOf("n0")!!.unfoldTargetX, 1e-4f)
+        assertEquals(612f, world.bodyOf("n0")!!.unfoldTargetY, 1e-4f)
+        // Verify another body didn't jump toward a newly solved unfold target if cancelled; check n0 stayed near 512,612.
+        assertTrue(abs(world.bodyOf("n0")!!.x - 512f) < 20f)
+        assertTrue(xAfterCommit.isFinite())
     }
 }

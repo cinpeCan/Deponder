@@ -22,7 +22,7 @@ public struct DeponderRubberStyle: Equatable, Hashable, Sendable {
         labelTextSize: CGFloat = CGFloat(DeponderDefaults.Rubber.shared.DEFAULT_LABEL_TEXT_SIZE_SP),
         labelBackgroundColor: Color = DeponderRubberStyle.defaultLabelBackgroundColor
     ) {
-        precondition(lineThickness.isFinite && lineThickness > 0, "lineThickness must be > 0, got \(lineThickness)")
+        precondition(lineThickness.isFinite && lineThickness >= 0, "lineThickness must be >= 0, got \(lineThickness)")
         precondition(arrowSize.isFinite && arrowSize >= 0, "arrowSize must be >= 0, got \(arrowSize)")
         precondition(labelTextSize.isFinite && labelTextSize > 0, "labelTextSize must be > 0, got \(labelTextSize)")
 
@@ -171,11 +171,13 @@ public struct DeponderDefaultRubber: View {
 
         return ZStack {
             if active {
-                // Stem rectangle
-                Rectangle()
-                    .fill(style.lineColor)
-                    .frame(width: max(0, CGFloat(stemLen)), height: style.lineThickness)
-                    .offset(x: CGFloat((sInset - eInset) * 0.5))
+                if style.lineThickness > 0 {
+                    // Stem rectangle
+                    Rectangle()
+                        .fill(style.lineColor)
+                        .frame(width: max(0, CGFloat(stemLen)), height: style.lineThickness)
+                        .offset(x: CGFloat((sInset - eInset) * 0.5))
+                }
 
                 if hasStartArrow && effArrowWidth > 0 && effArrowHeight > 0 {
                     DeponderArrowTriangle(pointsRight: false)
@@ -198,6 +200,7 @@ public struct DeponderDefaultRubber: View {
                     .font(.system(size: style.labelTextSize, weight: .medium))
                     .foregroundStyle(style.labelColor)
                     .lineLimit(1)
+                    .fixedSize()
                     .padding(.horizontal, hasPillBackground ? 6 : 0)
                     .padding(.vertical, hasPillBackground ? 2 : 0)
                     .background {
@@ -225,8 +228,16 @@ public struct DeponderDefaultRubber: View {
             endId: endId,
             physics: physics,
             insets: insets,
-            explicitNonStretchedWidth: Float(containerWidth),
-            explicitAdaptiveContentWidth: label.isEmpty ? 0 : Float(measuredPillSize.width)
+            explicitNonStretchedWidth: Float(measuredPillSize.width),
+            explicitAdaptiveContentWidth: {
+                let declaredArrowsCount: Int = switch arrowMode {
+                case .NONE: 0
+                case .END, .START: 1
+                case .BOTH: 2
+                }
+                let arrowMetricW = style.arrowSize > 0 ? Float(style.arrowSize) : 0
+                return Float(measuredPillSize.width) + Float(declaredArrowsCount) * arrowMetricW
+            }()
         )
     }
 }

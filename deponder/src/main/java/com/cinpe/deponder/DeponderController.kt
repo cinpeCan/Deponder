@@ -21,6 +21,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlin.math.abs
@@ -35,7 +36,12 @@ private data class ControllerSetPinned(val id: String, val pinned: Boolean) : Co
 private data class ControllerSetPressed(val id: String, val pressed: Boolean) : ControllerIntent
 private data class ControllerBringToFront(val id: String) : ControllerIntent
 private data class ControllerUpdateViewport(val widthPx: Int, val heightPx: Int) : ControllerIntent
-private data class ControllerUpdatePlanetSize(val id: String, val widthPx: Int, val heightPx: Int) : ControllerIntent
+private data class ControllerUpdatePlanetSize(
+    val id: String,
+    val widthPx: Int,
+    val heightPx: Int,
+    val positionChanged: Boolean = false,
+) : ControllerIntent
 private data object ControllerCancel : ControllerIntent
 
 /**
@@ -85,14 +91,20 @@ public class DeponderController internal constructor(
     private val topologyActiveSource = MutableStateFlow(false)
     private val energyAwakeSource = MutableStateFlow(false)
 
-    internal val loopGateFlow: Flow<Boolean> = combine(
+    internal val hostActiveFlow: Flow<Boolean> = combine(
         cancelledSource,
         hostAttachedSource,
         lifecycleStartedSource,
         topologyActiveSource,
+    ) { cancelled, attached, started, hasBodies ->
+        !cancelled && attached && started && hasBodies
+    }.distinctUntilChanged()
+
+    internal val loopGateFlow: Flow<Boolean> = combine(
+        hostActiveFlow,
         energyAwakeSource,
-    ) { cancelled, attached, started, hasBodies, energyAwake ->
-        !cancelled && attached && started && hasBodies && energyAwake
+    ) { hostActive, energyAwake ->
+        hostActive && energyAwake
     }.distinctUntilChanged()
 
     private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
@@ -149,6 +161,11 @@ public class DeponderController internal constructor(
             rootView.removeCallbacks(orphanCheckRunnable)
             orphanCheckPosted = false
             releaseAllActivePressesAndDrags()
+            if (explicitOwner == null) {
+                observedLifecycle?.removeObserver(lifecycleObserver)
+                observedLifecycle = null
+                lifecycleStartedSource.value = true
+            }
             hostAttachedSource.value = false
             syncDerivedFlags()
         }
@@ -186,17 +203,23 @@ public class DeponderController internal constructor(
         syncDerivedFlags()
 
         scope.launch {
-            loopGateFlow.collectLatest { canRun ->
+            hostActiveFlow.collectLatest { hostActive ->
                 syncDerivedFlags()
-                if (!canRun) return@collectLatest
-                var lastNanos = awaitChoreographerFrameNanos()
-                while (isActive && !isCancelled && isAwake) {
-                    val nowNanos = awaitChoreographerFrameNanos()
-                    if (!isActive || isCancelled || !isAwake) break
-                    val dtSeconds = (nowNanos - lastNanos) * 1e-9f
-                    lastNanos = nowNanos
-                    if (!stepSingleFrame(dtSeconds)) {
-                        break
+                if (!hostActive) return@collectLatest
+                while (isActive && !isCancelled) {
+                    if (!energyAwakeSource.value) {
+                        energyAwakeSource.first { it }
+                    }
+                    if (!isActive || isCancelled) break
+                    var lastNanos = awaitChoreographerFrameNanos()
+                    while (isActive && !isCancelled && isAwake) {
+                        val nowNanos = awaitChoreographerFrameNanos()
+                        if (!isActive || isCancelled || !isAwake) break
+                        val dtSeconds = (nowNanos - lastNanos) * 1e-9f
+                        lastNanos = nowNanos
+                        if (!stepSingleFrame(dtSeconds)) {
+                            break
+                        }
                     }
                 }
             }
@@ -308,6 +331,13 @@ public class DeponderController internal constructor(
                 }
                 if (anyChanged) {
                     world.updateAllRubbersElasticity(intent.elasticity)
+                    for (binding in activeRubbersByKey.values) {
+                        val updatedPhysics = binding.physics.withElasticity(intent.elasticity)
+                        binding.physics = updatedPhysics
+                        if (binding.view is DeponderRubberView) {
+                            binding.view.syncPhysicsFromBinding(updatedPhysics)
+                        }
+                    }
                     completeReduction(
                         energized = if (world.bodies.isNotEmpty()) true else null,
                         projectPoses = true,
@@ -346,6 +376,7 @@ public class DeponderController internal constructor(
                 binding.hasElevatedZ = true
                 binding.elevatedTranslationZ = neededTranslationZ
                 binding.view.translationZ = neededTranslationZ
+                compactVisualZIfNeeded()
             }
 
             is ControllerUpdateViewport -> {
@@ -371,15 +402,43 @@ public class DeponderController internal constructor(
                     scale = scale,
                 )
                 val sizeChanged = body.halfWidthPx != prevHalfW || body.halfHeightPx != prevHalfH
-                completeReduction(energized = null, projectPoses = sizeChanged)
+                completeReduction(energized = null, projectPoses = sizeChanged || intent.positionChanged)
             }
 
             ControllerCancel -> Unit
         }
     }
 
+    private fun compactVisualZIfNeeded() {
+        if (topVisualZCounter < 1024f) return
+        var maxBaseElevation = 0f
+        val elevated = ArrayList<PlanetViewBinding>()
+        for (b in activePlanetsById.values) {
+            if (b.view.elevation > maxBaseElevation) {
+                maxBaseElevation = b.view.elevation
+            }
+            if (b.hasElevatedZ) {
+                elevated.add(b)
+            }
+        }
+        elevated.sortBy { it.view.elevation + it.elevatedTranslationZ }
+        var nextZ = maxBaseElevation
+        for (i in elevated.indices) {
+            nextZ += 1f
+            val b = elevated[i]
+            val tz = nextZ - b.view.elevation
+            b.elevatedTranslationZ = tz
+            b.view.translationZ = tz
+        }
+        topVisualZCounter = max(1f, nextZ)
+        for ((key, binding) in activeRubbersByKey) {
+            binding.applyRubberPose(world.rubberOf(key))
+        }
+    }
+
     private fun reduceCancel() {
         if (cancelledSource.value) return
+        releaseAllActivePressesAndDrags()
         cancelledSource.value = true
         energyAwakeSource.value = false
         topologyActiveSource.value = false
@@ -580,8 +639,18 @@ public class DeponderController internal constructor(
         dispatch(ControllerCancel)
     }
 
-    internal fun updatePlanetMeasuredSize(id: String, widthPx: Int, heightPx: Int) {
-        dispatch(ControllerUpdatePlanetSize(id, widthPx, heightPx))
+    internal fun updatePlanetMeasuredSize(
+        id: String,
+        widthPx: Int,
+        heightPx: Int,
+        positionChanged: Boolean = false,
+    ) {
+        dispatch(ControllerUpdatePlanetSize(id, widthPx, heightPx, positionChanged))
+    }
+
+    internal fun reprojectRubberPose(binding: RubberViewBinding) {
+        if (isCancelled) return
+        binding.applyRubberPose(world.rubberOf(EdgeKey(binding.startId, binding.endId)))
     }
 
     internal fun registerPlanetBinding(binding: PlanetViewBinding) {

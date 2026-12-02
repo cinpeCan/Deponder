@@ -1071,6 +1071,9 @@ internal class TopologicalUnfolder {
         }
 
         val incAngles = DoubleArray(m)
+        val stackNode = IntArray(m)
+        val stackAngle = DoubleArray(m)
+        val stackSpan = DoubleArray(m)
         for (ci in 0 until mCore) {
             val r = coreNodes[ci]
             if (firstChild[r] == -1) continue
@@ -1085,6 +1088,9 @@ internal class TopologicalUnfolder {
                     peelEdgeLen = peelEdgeLen,
                     posX = posX,
                     posY = posY,
+                    stackNode = stackNode,
+                    stackAngle = stackAngle,
+                    stackSpan = stackSpan,
                 )
             } else {
                 var coreDeg = 0
@@ -1143,6 +1149,9 @@ internal class TopologicalUnfolder {
                     peelEdgeLen = peelEdgeLen,
                     posX = posX,
                     posY = posY,
+                    stackNode = stackNode,
+                    stackAngle = stackAngle,
+                    stackSpan = stackSpan,
                 )
             }
         }
@@ -1158,39 +1167,46 @@ internal class TopologicalUnfolder {
         peelEdgeLen: FloatArray,
         posX: FloatArray,
         posY: FloatArray,
+        stackNode: IntArray,
+        stackAngle: DoubleArray,
+        stackSpan: DoubleArray,
     ) {
         if (firstChild[root] == -1) return
-        var totalW = 0
-        var c = firstChild[root]
-        while (c != -1) {
-            totalW += leafWeight[c]
-            c = nextSibling[c]
-        }
-        if (totalW <= 0) return
+        var sp = 1
+        stackNode[0] = root
+        stackAngle[0] = centerAngle
+        stackSpan[0] = sectorSpan
 
-        var curAng = centerAngle - sectorSpan * 0.5
-        c = firstChild[root]
-        while (c != -1) {
-            val spanC = sectorSpan * (leafWeight[c].toDouble() / totalW.toDouble())
-            val midAng = curAng + spanC * 0.5
-            curAng += spanC
-            val rStep = peelEdgeLen[c]
-            posX[c] = posX[root] + cos(midAng).toFloat() * rStep
-            posY[c] = posY[root] + sin(midAng).toFloat() * rStep
-            if (firstChild[c] != -1) {
-                placeSubtreeSector(
-                    root = c,
-                    centerAngle = midAng,
-                    sectorSpan = min(spanC * 0.92, PI * 0.92),
-                    firstChild = firstChild,
-                    nextSibling = nextSibling,
-                    leafWeight = leafWeight,
-                    peelEdgeLen = peelEdgeLen,
-                    posX = posX,
-                    posY = posY,
-                )
+        while (sp > 0) {
+            sp -= 1
+            val curRoot = stackNode[sp]
+            val curCenter = stackAngle[sp]
+            val curSector = stackSpan[sp]
+            var totalW = 0
+            var c = firstChild[curRoot]
+            while (c != -1) {
+                totalW += leafWeight[c]
+                c = nextSibling[c]
             }
-            c = nextSibling[c]
+            if (totalW <= 0) continue
+
+            var curAng = curCenter - curSector * 0.5
+            c = firstChild[curRoot]
+            while (c != -1) {
+                val spanC = curSector * (leafWeight[c].toDouble() / totalW.toDouble())
+                val midAng = curAng + spanC * 0.5
+                curAng += spanC
+                val rStep = peelEdgeLen[c]
+                posX[c] = posX[curRoot] + cos(midAng).toFloat() * rStep
+                posY[c] = posY[curRoot] + sin(midAng).toFloat() * rStep
+                if (firstChild[c] != -1) {
+                    stackNode[sp] = c
+                    stackAngle[sp] = midAng
+                    stackSpan[sp] = min(spanC * 0.92, PI * 0.92)
+                    sp += 1
+                }
+                c = nextSibling[c]
+            }
         }
     }
 

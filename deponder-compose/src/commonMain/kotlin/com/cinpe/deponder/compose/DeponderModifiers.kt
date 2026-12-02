@@ -45,6 +45,7 @@ import com.cinpe.deponder.core.RubberPhysics
 import com.cinpe.deponder.core.RubberPose
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlin.coroutines.coroutineContext
@@ -156,6 +157,9 @@ internal class DeponderRootNode(
     CompositionLocalConsumerModifierNode,
     ObserverModifierNode {
 
+    override val shouldAutoInvalidate: Boolean
+        get() = false
+
     override val traverseKey: Any
         get() = DeponderRootTraverseKey
 
@@ -174,20 +178,26 @@ internal class DeponderRootNode(
         state.attachRoot(this, density)
         coroutineScope.launch {
             activeStateSource.collectLatest { activeState ->
-                activeState.loopGateFlow.collectLatest { canRun ->
-                    if (!canRun) return@collectLatest
-                    var lastFrameNanos = 0L
-                    withFrameNanos { firstNanos ->
-                        lastFrameNanos = firstNanos
-                    }
-                    while (isActive && state === activeState && activeState.isAwake) {
-                        val dtSeconds = withFrameNanos { nowNanos ->
-                            val dt = (nowNanos - lastFrameNanos) * 1e-9f
-                            lastFrameNanos = nowNanos
-                            dt
+                activeState.hostActiveFlow.collectLatest { hostActive ->
+                    if (!hostActive) return@collectLatest
+                    while (isActive && state === activeState) {
+                        if (!activeState.energyAwakeSource.value) {
+                            activeState.energyAwakeSource.first { it }
                         }
-                        if (!activeState.stepFrame(dtSeconds)) {
-                            break
+                        if (!isActive || state !== activeState) break
+                        var lastFrameNanos = 0L
+                        withFrameNanos { firstNanos ->
+                            lastFrameNanos = firstNanos
+                        }
+                        while (isActive && state === activeState && activeState.isAwake) {
+                            val dtSeconds = withFrameNanos { nowNanos ->
+                                val dt = (nowNanos - lastFrameNanos) * 1e-9f
+                                lastFrameNanos = nowNanos
+                                dt
+                            }
+                            if (!activeState.stepFrame(dtSeconds)) {
+                                break
+                            }
                         }
                     }
                 }
@@ -293,6 +303,9 @@ internal class DeponderPlanetNode(
     GlobalPositionAwareModifierNode,
     TraversableNode {
 
+    override val shouldAutoInvalidate: Boolean
+        get() = false
+
     override val traverseKey: Any
         get() = DeponderPlanetTraverseKey
 
@@ -325,6 +338,13 @@ internal class DeponderPlanetNode(
     var zOrder: Float by mutableFloatStateOf(0f)
 
     internal val outerSameNodeDrags = ArrayList<DeponderDragNode>(1)
+    internal val innerPointerNodes = ArrayList<DeponderPlanetInnerPointerNode>(1)
+
+    internal fun cancelInnerPointerInput() {
+        for (i in innerPointerNodes.indices) {
+            innerPointerNodes[i].onCancelPointerInput()
+        }
+    }
 
     override fun onAttach() {
         check(findNearestAncestor(DeponderPlanetTraverseKey) == null) {
@@ -456,6 +476,7 @@ internal class DeponderPlanetNode(
     }
 
     override fun onDetach() {
+        cancelInnerPointerInput()
         attachedState?.unregisterPlanetNode(this)
         registeredState = null
         boundBody = null
@@ -466,6 +487,7 @@ internal class DeponderPlanetNode(
             drag.unbindSameNodePlanet(this)
         }
         outerSameNodeDrags.clear()
+        innerPointerNodes.clear()
         rootNode = null
     }
 }
@@ -481,6 +503,24 @@ private object DeponderPlanetInnerPointerElement : ModifierNodeElement<DeponderP
 }
 
 internal class DeponderPlanetInnerPointerNode : DelegatingNode(), PointerInputModifierNode {
+    private var attachedPlanet: DeponderPlanetNode? = null
+
+    override val shouldAutoInvalidate: Boolean
+        get() = false
+
+    override fun onAttach() {
+        val planet = findNearestAncestor(DeponderPlanetTraverseKey) as? DeponderPlanetNode
+        attachedPlanet = planet
+        if (planet != null && !planet.innerPointerNodes.contains(this)) {
+            planet.innerPointerNodes.add(this)
+        }
+    }
+
+    override fun onDetach() {
+        pointerDelegate.onCancelPointerInput()
+        attachedPlanet?.innerPointerNodes?.remove(this)
+        attachedPlanet = null
+    }
     private val pointerDelegate = delegate(
         SuspendingPointerInputModifierNode(
             PointerInputEventHandler {
@@ -549,6 +589,9 @@ internal class DeponderRubberNode(
     LayoutModifierNode,
     GlobalPositionAwareModifierNode,
     TraversableNode {
+
+    override val shouldAutoInvalidate: Boolean
+        get() = false
 
     override val traverseKey: Any
         get() = DeponderRubberTraverseKey
@@ -877,6 +920,9 @@ internal class DeponderStretchNode(
     GlobalPositionAwareModifierNode,
     TraversableNode {
 
+    override val shouldAutoInvalidate: Boolean
+        get() = false
+
     override val traverseKey: Any
         get() = DeponderStretchTraverseKey
 
@@ -1085,6 +1131,9 @@ internal class DeponderDragNode(
     PointerInputModifierNode,
     TraversableNode {
 
+    override val shouldAutoInvalidate: Boolean
+        get() = false
+
     override val traverseKey: Any
         get() = DeponderDragTraverseKey
 
@@ -1138,7 +1187,13 @@ internal class DeponderDragNode(
         val wasEnabled = enabled
         enabled = newEnabled
         bringToFrontOnPress = newBringToFrontOnPress
-        if (!wasEnabled && newEnabled && targetPlanetNode == null) {
+        if (wasEnabled && !newEnabled) {
+            if (delegatesToPlanetInnerLayer) {
+                targetPlanetNode?.cancelInnerPointerInput()
+            } else {
+                pointerDelegate.onCancelPointerInput()
+            }
+        } else if (!wasEnabled && newEnabled && targetPlanetNode == null) {
             invalidateMeasurement()
         }
     }
@@ -1178,6 +1233,9 @@ internal class DeponderDragNode(
     }
 
     override fun onDetach() {
+        if (delegatesToPlanetInnerLayer) {
+            targetPlanetNode?.cancelInnerPointerInput()
+        }
         pointerDelegate.onCancelPointerInput()
         targetPlanetNode?.outerSameNodeDrags?.remove(this)
         targetPlanetNode = null

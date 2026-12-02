@@ -403,4 +403,36 @@ class DeponderComposeOperatorsTest {
                 (orient(b3.x, b3.y, b0.x, b0.y, b1.x, b1.y) * orient(b3.x, b3.y, b0.x, b0.y, b2.x, b2.y) < 0f)
         assertFalse(cross0123 || cross1230, "Deprecated withUnfold(true) toggle must remain functional")
     }
+
+    @Test
+    fun deponderStateWave2_elasticitySync_zCompaction_andHostActiveWakeup() = runTest {
+        val state = DeponderState(RootPhysics())
+        val rootNode = DeponderRootNode(state)
+        state.attachRoot(rootNode, 1.0f)
+        state.updateViewportSize(600, 600)
+        state.updateDensity(1.0f)
+
+        val n0 = DeponderPlanetNode("a", PlanetPhysics())
+        val n1 = DeponderPlanetNode("b", PlanetPhysics())
+        val r0 = DeponderRubberNode("a", "b", RubberPhysics.fixed(100f, elasticity = 1.0f), DeponderRubberInsets.Default)
+        state.registerPlanetNode(n0)
+        state.registerPlanetNode(n1)
+        state.syncPlanetPlacement(n0, 200f, 300f)
+        state.syncPlanetPlacement(n1, 300f, 300f)
+        state.registerRubberNode(r0)
+
+        assertTrue(state.hostActiveFlow.first())
+        state.submitRubberElasticity(4.5f)
+        assertEquals(4.5f, r0.physics.elasticity, 1e-4f)
+
+        repeat(1030) { idx ->
+            state.bringToFront(if (idx % 2 == 0) "a" else "b")
+        }
+        assertTrue(n1.zOrder < 10f)
+        assertTrue(n1.zOrder > n0.zOrder)
+
+        val zeroThicknessStyle = DeponderRubberStyle.of(lineThickness = 0.dp)
+        assertEquals(0f, zeroThicknessStyle.lineThickness.value, 0f)
+        state.detachRoot(rootNode)
+    }
 }

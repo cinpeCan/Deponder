@@ -64,7 +64,7 @@ public class SimulationWorld(
     private var lastRefreshedScale: Float = Float.NaN
     private var perturbationCounter: Int = 0
     private var asyncStepInFlight: Boolean = false
-    internal var tier3Dispatcher: CoroutineDispatcher = Dispatchers.Default
+    internal var tier3Dispatcher: CoroutineDispatcher? = null
     private val inFlightJournal = ArrayList<CausalIntent>(4)
 
     private val unfolder = TopologicalUnfolder()
@@ -93,8 +93,8 @@ public class SimulationWorld(
     private var accumEdgeFy = FloatArray(bufCap)
     private var frameStartX = FloatArray(bufCap)
     private var frameStartY = FloatArray(bufCap)
-    private var unfoldTargetX = FloatArray(bufCap)
-    private var unfoldTargetY = FloatArray(bufCap)
+    private var unfoldSolveOutX = FloatArray(bufCap)
+    private var unfoldSolveOutY = FloatArray(bufCap)
     private var unfoldLocked = BooleanArray(bufCap)
     private var unfoldEstablished = BooleanArray(bufCap)
 
@@ -168,14 +168,13 @@ public class SimulationWorld(
         body.vy = 0f
         body.hasEstablishedPose = true
         body.hasUserPose = true
+        body.unfoldTargetX = x
+        body.unfoldTargetY = y
         if (body.isPressed) {
             unfoldRemainingSeconds = 0f
             unfoldAwaitingViewport = false
-        }
-        indexById[body.spec.id]?.let { idx ->
-            if (idx < unfoldTargetX.size) {
-                unfoldTargetX[idx] = x
-                unfoldTargetY[idx] = y
+            if (asyncStepInFlight) {
+                cancelInFlightUnfold = true
             }
         }
         if (asyncStepInFlight) {
@@ -509,10 +508,14 @@ public class SimulationWorld(
         initialPositionProvider: (PlanetSpec) -> Vec2,
     ) {
         // Validate all incoming specs & initial coordinates upfront so invalid inputs fail atomically.
-        var pendingNewPositions: ArrayList<Vec2>? = null
+        val uniquePlanetsById = LinkedHashMap<String, PlanetSpec>(planets.size * 2)
         for (i in planets.indices) {
             val spec = planets[i]
             validatePlanetSpec(spec)
+            uniquePlanetsById[spec.id] = spec
+        }
+        var pendingNewPositions: ArrayList<Vec2>? = null
+        for (spec in uniquePlanetsById.values) {
             if (!bodiesById.containsKey(spec.id)) {
                 val rawPos = initialPositionProvider(spec)
                 require(rawPos.x.isFinite() && rawPos.y.isFinite()) {
@@ -526,10 +529,7 @@ public class SimulationWorld(
             validateRubberSpec(edges[i])
         }
 
-        val nextIds = HashSet<String>(planets.size * 2)
-        for (spec in planets) {
-            nextIds.add(spec.id)
-        }
+        val nextIds = uniquePlanetsById.keys
 
         var topologyChanged = false
 
@@ -549,7 +549,7 @@ public class SimulationWorld(
         bodyList.addAll(bodiesById.values)
 
         var newPosIdx = 0
-        for (spec in planets) {
+        for (spec in uniquePlanetsById.values) {
             val existing = bodiesById[spec.id]
             if (existing != null) {
                 if (existing.spec.pinned != spec.pinned) {
@@ -932,8 +932,8 @@ public class SimulationWorld(
         accumEdgeFy = FloatArray(bufCap)
         frameStartX = FloatArray(bufCap)
         frameStartY = FloatArray(bufCap)
-        unfoldTargetX = FloatArray(bufCap)
-        unfoldTargetY = FloatArray(bufCap)
+        unfoldSolveOutX = FloatArray(bufCap)
+        unfoldSolveOutY = FloatArray(bufCap)
         unfoldLocked = BooleanArray(bufCap)
         unfoldEstablished = BooleanArray(bufCap)
     }
@@ -1033,13 +1033,16 @@ public class SimulationWorld(
                 viewportHeight = viewportHeightPx,
                 wallRepulsionPx = env.wallRepulsionPx,
                 clampedScale = clampedScale,
-                outTargetX = unfoldTargetX,
-                outTargetY = unfoldTargetY,
+                outTargetX = unfoldSolveOutX,
+                outTargetY = unfoldSolveOutY,
             )
             if (solved) {
                 unfoldRemainingSeconds = UNFOLD_DURATION_SECONDS
                 for (i in 0 until n) {
-                    bodyList[i].hasEstablishedPose = true
+                    val b = bodyList[i]
+                    b.hasEstablishedPose = true
+                    b.unfoldTargetX = unfoldSolveOutX[i]
+                    b.unfoldTargetY = unfoldSolveOutY[i]
                 }
             } else {
                 unfoldRemainingSeconds = 0f
@@ -1240,17 +1243,13 @@ public class SimulationWorld(
             val initialUnfoldRem = unfoldRemainingSeconds
             val hadUnfoldWork = needUnfoldSolve || initialUnfoldRem > 0f
             cancelInFlightUnfold = false
-            val snapTargetX = FloatArray(n) { i ->
-                if (i < unfoldTargetX.size) unfoldTargetX[i] else bodyList[i].x
-            }
-            val snapTargetY = FloatArray(n) { i ->
-                if (i < unfoldTargetY.size) unfoldTargetY[i] else bodyList[i].y
-            }
+            val snapTargetX = FloatArray(n) { i -> bodyList[i].unfoldTargetX }
+            val snapTargetY = FloatArray(n) { i -> bodyList[i].unfoldTargetY }
 
             inFlightJournal.clear()
             asyncStepInFlight = true
             val tier3Metrics = try {
-                withContext(tier3Dispatcher) {
+                withContext(tier3Dispatcher ?: Dispatchers.Default) {
                     runTier3ParallelSubsteps(
                         n = n,
                         subSteps = subSteps,
@@ -1310,10 +1309,6 @@ public class SimulationWorld(
                 }
                 for (i in 0 until n) {
                     val b = bodyList[i]
-                    if (shouldCommitUnfold) {
-                        unfoldTargetX[i] = tier3Metrics.targetX[i]
-                        unfoldTargetY[i] = tier3Metrics.targetY[i]
-                    }
                     b.hasEstablishedPose = true
                     if (b.isPressed || b.spec.pinned) {
                         b.vx = 0f
@@ -1321,6 +1316,10 @@ public class SimulationWorld(
                         b.dx = 0f
                         b.dy = 0f
                     } else {
+                        if (shouldCommitUnfold && needUnfoldSolve) {
+                            b.unfoldTargetX = tier3Metrics.targetX[i]
+                            b.unfoldTargetY = tier3Metrics.targetY[i]
+                        }
                         b.x = px[i]
                         b.y = py[i]
                         b.vx = vx[i]
@@ -1338,19 +1337,16 @@ public class SimulationWorld(
                 for (i in 0 until n) {
                     val currentBody = bodiesById[ids[i]] ?: continue
                     currentBody.hasEstablishedPose = true
-                    if (shouldCommitUnfold) {
-                        val idx = indexById[ids[i]]
-                        if (idx != null && idx < unfoldTargetX.size) {
-                            unfoldTargetX[idx] = tier3Metrics.targetX[i]
-                            unfoldTargetY[idx] = tier3Metrics.targetY[i]
-                        }
-                    }
                     if (currentBody.isPressed || currentBody.spec.pinned) {
                         currentBody.vx = 0f
                         currentBody.vy = 0f
                         currentBody.dx = 0f
                         currentBody.dy = 0f
                     } else {
+                        if (shouldCommitUnfold && needUnfoldSolve) {
+                            currentBody.unfoldTargetX = tier3Metrics.targetX[i]
+                            currentBody.unfoldTargetY = tier3Metrics.targetY[i]
+                        }
                         currentBody.x = px[i]
                         currentBody.y = py[i]
                         currentBody.vx = vx[i]
@@ -1372,15 +1368,11 @@ public class SimulationWorld(
                                 b.dy = 0f
                                 b.hasEstablishedPose = true
                                 b.hasUserPose = true
+                                b.unfoldTargetX = entry.x
+                                b.unfoldTargetY = entry.y
                                 if (b.isPressed) {
                                     unfoldRemainingSeconds = 0f
                                     unfoldAwaitingViewport = false
-                                }
-                                indexById[entry.id]?.let { bodyIdx ->
-                                    if (bodyIdx < unfoldTargetX.size) {
-                                        unfoldTargetX[bodyIdx] = entry.x
-                                        unfoldTargetY[bodyIdx] = entry.y
-                                    }
                                 }
                             }
                             settleTimeSeconds = 0f
@@ -1831,8 +1823,8 @@ public class SimulationWorld(
             val guideFy: Float
             if (alphaUnfold > 0f) {
                 val guideScale = b.spec.mass * UNFOLD_GUIDE_OMEGA_SQ * alphaUnfold
-                guideFx = (unfoldTargetX[i] - snapPx[i]) * guideScale
-                guideFy = (unfoldTargetY[i] - snapPy[i]) * guideScale
+                guideFx = (b.unfoldTargetX - snapPx[i]) * guideScale
+                guideFy = (b.unfoldTargetY - snapPy[i]) * guideScale
             } else {
                 guideFx = 0f
                 guideFy = 0f

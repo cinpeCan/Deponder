@@ -87,6 +87,48 @@ public class EnvironmentSpec internal constructor(
     public val restAccelPxPerSecSq: Float = normalizeSpecZero(restAccelPxPerSecSq)
     public val settleDurationSeconds: Float = normalizeSpecZero(settleDurationSeconds)
 
+    init {
+        require(this.initScale.isFinite()) {
+            "EnvironmentSpec.initScale must be finite, but was $initScale"
+        }
+        require(this.minScale.isFinite() && this.minScale > 0f) {
+            "EnvironmentSpec.minScale must be finite and > 0f, but was $minScale"
+        }
+        require(this.maxScale.isFinite() && this.maxScale >= this.minScale) {
+            "EnvironmentSpec.maxScale ($maxScale) must be finite and >= minScale ($minScale)"
+        }
+        require(this.airDamping.isFinite() && this.airDamping >= 0f) {
+            "EnvironmentSpec.airDamping must be finite and >= 0f, but was $airDamping"
+        }
+        require(this.wallRepulsionPx.isFinite()) {
+            "EnvironmentSpec.wallRepulsionPx must be finite, but was $wallRepulsionPx"
+        }
+        require(this.wallElasticityStart.isFinite() && this.wallElasticityStart >= 0f) {
+            "EnvironmentSpec.wallElasticityStart must be finite and >= 0f, but was $wallElasticityStart"
+        }
+        require(this.wallElasticityTop.isFinite() && this.wallElasticityTop >= 0f) {
+            "EnvironmentSpec.wallElasticityTop must be finite and >= 0f, but was $wallElasticityTop"
+        }
+        require(this.wallElasticityEnd.isFinite() && this.wallElasticityEnd >= 0f) {
+            "EnvironmentSpec.wallElasticityEnd must be finite and >= 0f, but was $wallElasticityEnd"
+        }
+        require(this.wallElasticityBottom.isFinite() && this.wallElasticityBottom >= 0f) {
+            "EnvironmentSpec.wallElasticityBottom must be finite and >= 0f, but was $wallElasticityBottom"
+        }
+        require(this.infiniteChargeStrength.isFinite() && this.infiniteChargeStrength >= 0f) {
+            "EnvironmentSpec.infiniteChargeStrength must be finite and >= 0f, but was $infiniteChargeStrength"
+        }
+        require(this.restSpeedPxPerSec.isFinite() && this.restSpeedPxPerSec >= 0f) {
+            "EnvironmentSpec.restSpeedPxPerSec must be finite and >= 0f, but was $restSpeedPxPerSec"
+        }
+        require(this.restAccelPxPerSecSq.isFinite() && this.restAccelPxPerSecSq >= 0f) {
+            "EnvironmentSpec.restAccelPxPerSecSq must be finite and >= 0f, but was $restAccelPxPerSecSq"
+        }
+        require(this.settleDurationSeconds.isFinite() && this.settleDurationSeconds >= 0f) {
+            "EnvironmentSpec.settleDurationSeconds must be finite and >= 0f, but was $settleDurationSeconds"
+        }
+    }
+
     @Suppress("DEPRECATION")
     public constructor() : this(
         initScale = DeponderDefaults.Root.INIT_SCALE,
@@ -389,6 +431,8 @@ public class PlanetBody internal constructor(
         internal set
     internal var hasEstablishedPose: Boolean = false
     internal var hasUserPose: Boolean = false
+    internal var unfoldTargetX: Float = x
+    internal var unfoldTargetY: Float = y
 }
 
 /**

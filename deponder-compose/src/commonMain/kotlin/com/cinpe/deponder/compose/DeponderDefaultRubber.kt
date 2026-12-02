@@ -188,9 +188,11 @@ public fun DeponderDefaultRubber(
 
     val stemBaseWidthPx = max(1, with(density) { 4.dp.roundToPx() })
     val rawThicknessPx = with(density) { style.lineThickness.toPx() }
-    val lineThicknessPx = (if (rawThicknessPx.isFinite()) rawThicknessPx else 0f)
-        .coerceIn(1f, MAX_STYLE_DIMENSION_PX)
-        .roundToInt()
+    val lineThicknessPx = if (!rawThicknessPx.isFinite() || rawThicknessPx <= 0f) {
+        0
+    } else {
+        rawThicknessPx.coerceIn(1f, MAX_STYLE_DIMENSION_PX).roundToInt()
+    }
     val rawArrowPx = with(density) { style.arrowSize.toPx() }
     val arrowLengthPx = (if (rawArrowPx.isFinite()) rawArrowPx else 0f)
         .coerceIn(0f, MAX_STYLE_DIMENSION_PX)
@@ -306,7 +308,7 @@ public fun DeponderDefaultRubber(
                         0f
                     }
                     val stemLen = max(0f, localSpan - sInset - eInset)
-                    scaleX = if (stemP.width > 0 && stemLen > 0f) stemLen / stemP.width.toFloat() else 0f
+                    scaleX = if (lineThicknessPx > 0 && stemP.width > 0 && stemLen > 0f) stemLen / stemP.width.toFloat() else 0f
                     scaleY = 1f
                     translationX = stemFixX + (sInset - eInset) * 0.5f
                     translationY = stemFixY

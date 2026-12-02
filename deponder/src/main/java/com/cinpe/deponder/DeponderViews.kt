@@ -210,13 +210,14 @@ internal class PlanetViewBinding(
 
     private val layoutListener = View.OnLayoutChangeListener { _, l, t, r, b, oldL, oldT, oldR, oldB ->
         val ctrl = attachedController ?: return@OnLayoutChangeListener
-        val changed = l != oldL || t != oldT || r != oldR || b != oldB
+        val sizeChanged = (r - l) != (oldR - oldL) || (b - t) != (oldB - oldT)
+        val posChanged = l != oldL || t != oldT
         if (ctrl.world.bodyOf(planetId) == null && hasLaidOutBounds()) {
             ctrl.seedOrUpdatePlanetBody(this)
-        } else if (changed) {
+        } else if (sizeChanged || posChanged) {
             val w = (r - l).coerceAtLeast(0)
             val h = (b - t).coerceAtLeast(0)
-            ctrl.updatePlanetMeasuredSize(planetId, w, h)
+            ctrl.updatePlanetMeasuredSize(planetId, w, h, positionChanged = posChanged)
         }
     }
 
@@ -285,6 +286,7 @@ internal class PlanetViewBinding(
 
     fun onRootCancelled() {
         attachedController = null
+        cancelDragProbesInSubtree(view)
         resetViewTransforms()
     }
 
@@ -324,8 +326,11 @@ internal class RubberViewBinding(
 
     private val cachedStretchXmlToken: String = view.resources.getString(R.string.deponder_stretch)
 
-    private val layoutListener = View.OnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
+    private val layoutListener = View.OnLayoutChangeListener { _, l, t, r, b, oldL, oldT, oldR, oldB ->
         syncAdaptiveLengthAndRefreshPose()
+        if (l != oldL || t != oldT || r != oldR || b != oldB) {
+            attachedController?.reprojectRubberPose(this)
+        }
     }
 
     private val attachListener = object : View.OnAttachStateChangeListener {
@@ -753,7 +758,7 @@ private fun containsStretchedDescendantOrSelf(view: View, stretchXmlToken: Strin
  */
 internal fun computeNonStretchedWidthPx(view: View, stretchXmlToken: String): Int {
     if (view.visibility == View.GONE || isViewStretchEnabled(view, stretchXmlToken)) return 0
-    if (view !is ViewGroup) return view.width
+    if (view !is ViewGroup || !containsStretchedDescendantOrSelf(view, stretchXmlToken)) return view.width
     var maxW = 0
     for (i in 0 until view.childCount) {
         val child = view.getChildAt(i)
@@ -766,6 +771,15 @@ internal fun computeNonStretchedWidthPx(view: View, stretchXmlToken: String): In
         if (childW > maxW) maxW = childW
     }
     return maxW
+}
+
+private fun cancelDragProbesInSubtree(view: View) {
+    (view.getTag(R.id.deponder_drag_binding_tag) as? DragProbeBinding)?.cancelActiveDrag()
+    if (view is ViewGroup) {
+        for (i in 0 until view.childCount) {
+            cancelDragProbesInSubtree(view.getChildAt(i))
+        }
+    }
 }
 
 internal fun computeRubberEffectiveScale(

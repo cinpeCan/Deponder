@@ -21,6 +21,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlin.math.abs
+import kotlin.math.max
 
 private sealed interface StateIntent
 private data class StateUpdatePhysics(val physics: RootPhysics) : StateIntent
@@ -70,14 +71,20 @@ public class DeponderState(
     // Orthogonal Control-Plane sources: each owner writes only its own fact.
     private val hostAttachedSource = MutableStateFlow(false)
     private val topologyActiveSource = MutableStateFlow(false)
-    private val energyAwakeSource = MutableStateFlow(false)
+    internal val energyAwakeSource = MutableStateFlow(false)
 
-    internal val loopGateFlow: Flow<Boolean> = combine(
+    internal val hostActiveFlow: Flow<Boolean> = combine(
         hostAttachedSource,
         topologyActiveSource,
+    ) { attached, hasBodies ->
+        attached && hasBodies
+    }.distinctUntilChanged()
+
+    internal val loopGateFlow: Flow<Boolean> = combine(
+        hostActiveFlow,
         energyAwakeSource,
-    ) { attached, hasBodies, energyAwake ->
-        attached && hasBodies && energyAwake
+    ) { hostActive, energyAwake ->
+        hostActive && energyAwake
     }.distinctUntilChanged()
 
     private var rawFrameTick: Long = 0L
@@ -153,6 +160,9 @@ public class DeponderState(
                 }
                 if (anyChanged) {
                     world.updateAllRubbersElasticity(intent.elasticity)
+                    for (node in activeRubbersByKey.values) {
+                        node.physics = node.physics.withElasticity(intent.elasticity)
+                    }
                     completeReduction(
                         energized = if (world.bodies.isNotEmpty()) true else null,
                         notifyFrame = true,
@@ -182,6 +192,9 @@ public class DeponderState(
                 val planetNode = activePlanetsById[intent.id] ?: return
                 topZCounter += 1f
                 planetNode.zOrder = topZCounter
+                if (topZCounter >= 1024f) {
+                    compactZOrder()
+                }
             }
 
             is StateUpdateDensity -> {
@@ -567,6 +580,20 @@ public class DeponderState(
             notifyFrame = true,
         )
         return keepRunning
+    }
+
+    private fun compactZOrder() {
+        val elevated = ArrayList<DeponderPlanetNode>()
+        for (node in activePlanetsById.values) {
+            if (node.zOrder > 0f) {
+                elevated.add(node)
+            }
+        }
+        elevated.sortBy { it.zOrder }
+        for (i in elevated.indices) {
+            elevated[i].zOrder = (i + 1).toFloat()
+        }
+        topZCounter = max(1f, elevated.size.toFloat())
     }
 
     internal fun notifyFrameChanged() {

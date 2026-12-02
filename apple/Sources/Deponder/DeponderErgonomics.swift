@@ -125,7 +125,7 @@ extension RubberPhysics {
 
     public static func make(
         elasticity: Float = DeponderDefaults.Rubber.shared.ELASTICITY,
-        naturalLengthDp: Float = DeponderDefaults.Rubber.shared.NATURAL_LENGTH_DP
+        naturalLengthDp: Float = DeponderDefaults.shared.AUTO_LENGTH
     ) -> RubberPhysics {
         RubberPhysics(elasticity: elasticity, naturalLengthDp: naturalLengthDp)
     }

@@ -20,6 +20,10 @@ private struct DeponderInsideStretchEnvironmentKey: EnvironmentKey {
     static let defaultValue: Bool = false
 }
 
+private struct DeponderOuterDirectStretchEnvironmentKey: EnvironmentKey {
+    static let defaultValue: Bool = false
+}
+
 extension EnvironmentValues {
     public var deponderState: DeponderState? {
         get { self[DeponderStateEnvironmentKey.self] }
@@ -40,6 +44,11 @@ extension EnvironmentValues {
         get { self[DeponderInsideStretchEnvironmentKey.self] }
         set { self[DeponderInsideStretchEnvironmentKey.self] = newValue }
     }
+
+    internal var deponderOuterDirectStretch: Bool {
+        get { self[DeponderOuterDirectStretchEnvironmentKey.self] }
+        set { self[DeponderOuterDirectStretchEnvironmentKey.self] = newValue }
+    }
 }
 
 private struct DeponderPlanetIdPreferenceKey: PreferenceKey {
@@ -59,6 +68,8 @@ private struct DeponderRubberDirectStretchPreferenceKey: PreferenceKey {
 private struct DeponderRootModifier: ViewModifier {
     let state: DeponderState
     @State private var hostToken = UUID()
+    @State private var boundState: DeponderState?
+    @State private var lastViewportSize: CGSize = .zero
 
     func body(content: Content) -> some View {
         content
@@ -67,16 +78,30 @@ private struct DeponderRootModifier: ViewModifier {
             .onGeometryChange(for: CGSize.self) { proxy in
                 proxy.size
             } action: { newSize in
+                lastViewportSize = newSize
                 state.updateViewportSize(
                     width: Float(newSize.width),
                     height: Float(newSize.height)
                 )
             }
             .onAppear {
+                boundState = state
                 state.attachHost(hostToken)
             }
+            .onChange(of: ObjectIdentifier(state)) { _, _ in
+                boundState?.detachHost(hostToken)
+                boundState = state
+                state.attachHost(hostToken)
+                if lastViewportSize != .zero {
+                    state.updateViewportSize(
+                        width: Float(lastViewportSize.width),
+                        height: Float(lastViewportSize.height)
+                    )
+                }
+            }
             .onDisappear {
-                state.detachHost(hostToken)
+                (boundState ?? state).detachHost(hostToken)
+                boundState = nil
             }
     }
 }
@@ -161,80 +186,86 @@ private struct DeponderDragModifier: ViewModifier {
     @State private var isDragging: Bool = false
     @State private var grabOffsetX: Float = 0
     @State private var grabOffsetY: Float = 0
+    @GestureState private var gestureActive: Bool = false
 
     private var targetPlanetId: String? {
         envPlanetId ?? childPlanetId
     }
 
+    private func endActiveDragIfNeeded() {
+        if isDragging, let state, let targetId = targetPlanetId {
+            state.setPressed(id: targetId, pressed: false)
+        }
+        isDragging = false
+        grabOffsetX = 0
+        grabOffsetY = 0
+    }
+
     func body(content: Content) -> some View {
-        content
+        let dragGesture = DragGesture(
+            minimumDistance: max(1, touchSlop),
+            coordinateSpace: .named(DeponderCoordinateSpace.root)
+        )
+        .updating($gestureActive) { _, active, _ in
+            active = true
+        }
+        .onChanged { value in
+            guard enabled, let state, let targetId = targetPlanetId else { return }
+            if !isDragging {
+                isDragging = true
+                if bringToFrontOnPress {
+                    state.bringToFront(id: targetId)
+                }
+                state.setPressed(id: targetId, pressed: true)
+
+                let totalDeltaX = value.location.x - value.startLocation.x
+                let totalDeltaY = value.location.y - value.startLocation.y
+                let dist = hypot(totalDeltaX, totalDeltaY)
+                let slopAdjustedX: CGFloat
+                let slopAdjustedY: CGFloat
+                if dist > 0 {
+                    let step = min(dist, touchSlop)
+                    slopAdjustedX = value.startLocation.x + (totalDeltaX / dist) * step
+                    slopAdjustedY = value.startLocation.y + (totalDeltaY / dist) * step
+                } else {
+                    slopAdjustedX = value.location.x
+                    slopAdjustedY = value.location.y
+                }
+                if let body = state.world.bodyOf(id: targetId) {
+                    grabOffsetX = body.x - Float(slopAdjustedX)
+                    grabOffsetY = body.y - Float(slopAdjustedY)
+                } else {
+                    grabOffsetX = 0
+                    grabOffsetY = 0
+                }
+            }
+            state.moveTo(
+                id: targetId,
+                x: Float(value.location.x) + grabOffsetX,
+                y: Float(value.location.y) + grabOffsetY
+            )
+        }
+        .onEnded { _ in
+            endActiveDragIfNeeded()
+        }
+
+        return content
             .onPreferenceChange(DeponderPlanetIdPreferenceKey.self) { detectedId in
                 childPlanetId = detectedId
             }
-            .simultaneousGesture(
-                DragGesture(
-                    minimumDistance: touchSlop,
-                    coordinateSpace: .named(DeponderCoordinateSpace.root)
-                )
-                .onChanged { value in
-                    guard enabled, let state, let targetId = targetPlanetId else { return }
-                    if !isDragging {
-                        isDragging = true
-                        if bringToFrontOnPress {
-                            state.bringToFront(id: targetId)
-                        }
-                        state.setPressed(id: targetId, pressed: true)
-
-                        let totalDeltaX = value.location.x - value.startLocation.x
-                        let totalDeltaY = value.location.y - value.startLocation.y
-                        let dist = hypot(totalDeltaX, totalDeltaY)
-                        let slopAdjustedX: CGFloat
-                        let slopAdjustedY: CGFloat
-                        if dist > 0 {
-                            let step = min(dist, touchSlop)
-                            slopAdjustedX = value.startLocation.x + (totalDeltaX / dist) * step
-                            slopAdjustedY = value.startLocation.y + (totalDeltaY / dist) * step
-                        } else {
-                            slopAdjustedX = value.location.x
-                            slopAdjustedY = value.location.y
-                        }
-                        if let body = state.world.bodyOf(id: targetId) {
-                            grabOffsetX = body.x - Float(slopAdjustedX)
-                            grabOffsetY = body.y - Float(slopAdjustedY)
-                        } else {
-                            grabOffsetX = 0
-                            grabOffsetY = 0
-                        }
-                    }
-                    state.moveTo(
-                        id: targetId,
-                        x: Float(value.location.x) + grabOffsetX,
-                        y: Float(value.location.y) + grabOffsetY
-                    )
+            .highPriorityGesture(dragGesture, isEnabled: enabled)
+            .onChange(of: gestureActive) { _, active in
+                if !active {
+                    endActiveDragIfNeeded()
                 }
-                .onEnded { _ in
-                    guard let state else {
-                        isDragging = false
-                        grabOffsetX = 0
-                        grabOffsetY = 0
-                        return
-                    }
-                    if isDragging, let targetId = targetPlanetId {
-                        state.setPressed(id: targetId, pressed: false)
-                    }
-                    isDragging = false
-                    grabOffsetX = 0
-                    grabOffsetY = 0
-                },
-                including: enabled ? .all : .subviews
-            )
+            }
+            .onChange(of: enabled) { _, newValue in
+                if !newValue {
+                    endActiveDragIfNeeded()
+                }
+            }
             .onDisappear {
-                if isDragging, let state, let targetId = targetPlanetId {
-                    state.setPressed(id: targetId, pressed: false)
-                }
-                isDragging = false
-                grabOffsetX = 0
-                grabOffsetY = 0
+                endActiveDragIfNeeded()
             }
     }
 }
@@ -243,6 +274,7 @@ private struct DeponderRubberModifier: ViewModifier {
     @Environment(\.deponderState) private var state
     @Environment(\.deponderPlanetId) private var parentPlanetId
     @Environment(\.deponderRubberToken) private var parentRubberToken
+    @Environment(\.deponderOuterDirectStretch) private var outerDirectStretch
 
     let startId: String
     let endId: String
@@ -262,19 +294,26 @@ private struct DeponderRubberModifier: ViewModifier {
 
     func body(content: Content) -> some View {
         let token = activeToken
+        let effectiveDirectStretch = outerDirectStretch || isDirectStretch
         let _ = assertValidPlacement()
         let slot = state?.rubberSlot(token: token)
-        let transform = computeRubberTransform(slot: slot, baseFrame: baseFrame)
+        let transform = computeRubberTransform(slot: slot, baseFrame: baseFrame, directStretch: effectiveDirectStretch)
 
         return content
             .coordinateSpace(name: token)
             .environment(\.deponderRubberToken, token)
+            .environment(\.deponderOuterDirectStretch, false)
             .onPreferenceChange(DeponderRubberDirectStretchPreferenceKey.self) { direct in
                 if isDirectStretch != direct {
                     isDirectStretch = direct
                     if baseFrame != .zero {
-                        syncRubber(frame: baseFrame, directStretch: direct)
+                        syncRubber(frame: baseFrame, directStretch: outerDirectStretch || direct)
                     }
+                }
+            }
+            .onChange(of: outerDirectStretch) { _, _ in
+                if baseFrame != .zero {
+                    syncRubber(frame: baseFrame, directStretch: outerDirectStretch || isDirectStretch)
                 }
             }
             .scaleEffect(
@@ -291,29 +330,29 @@ private struct DeponderRubberModifier: ViewModifier {
                 proxy.frame(in: .named(DeponderCoordinateSpace.root))
             } action: { newFrame in
                 baseFrame = newFrame
-                syncRubber(frame: newFrame, directStretch: isDirectStretch)
+                syncRubber(frame: newFrame, directStretch: effectiveDirectStretch)
             }
             .onChange(of: startId) { _, _ in
-                if baseFrame != .zero { syncRubber(frame: baseFrame, directStretch: isDirectStretch) }
+                if baseFrame != .zero { syncRubber(frame: baseFrame, directStretch: effectiveDirectStretch) }
             }
             .onChange(of: endId) { _, _ in
-                if baseFrame != .zero { syncRubber(frame: baseFrame, directStretch: isDirectStretch) }
+                if baseFrame != .zero { syncRubber(frame: baseFrame, directStretch: effectiveDirectStretch) }
             }
             .onChange(of: physics) { _, _ in
-                if baseFrame != .zero { syncRubber(frame: baseFrame, directStretch: isDirectStretch) }
+                if baseFrame != .zero { syncRubber(frame: baseFrame, directStretch: effectiveDirectStretch) }
             }
             .onChange(of: insets) { _, _ in
-                if baseFrame != .zero { syncRubber(frame: baseFrame, directStretch: isDirectStretch) }
+                if baseFrame != .zero { syncRubber(frame: baseFrame, directStretch: effectiveDirectStretch) }
             }
             .onChange(of: explicitNonStretchedWidth) { _, _ in
-                if baseFrame != .zero { syncRubber(frame: baseFrame, directStretch: isDirectStretch) }
+                if baseFrame != .zero { syncRubber(frame: baseFrame, directStretch: effectiveDirectStretch) }
             }
             .onChange(of: explicitAdaptiveContentWidth) { _, _ in
-                if baseFrame != .zero { syncRubber(frame: baseFrame, directStretch: isDirectStretch) }
+                if baseFrame != .zero { syncRubber(frame: baseFrame, directStretch: effectiveDirectStretch) }
             }
             .onAppear {
                 if baseFrame != .zero {
-                    syncRubber(frame: baseFrame, directStretch: isDirectStretch)
+                    syncRubber(frame: baseFrame, directStretch: effectiveDirectStretch)
                 }
             }
             .onDisappear {
@@ -345,7 +384,8 @@ private struct DeponderRubberModifier: ViewModifier {
 
     private func computeRubberTransform(
         slot: RubberSlot?,
-        baseFrame: CGRect
+        baseFrame: CGRect,
+        directStretch: Bool
     ) -> (visible: Bool, offsetX: CGFloat, offsetY: CGFloat, rotationDeg: Double, scaleX: CGFloat, scaleY: CGFloat) {
         guard let slot, slot.visible, baseFrame != .zero, slot.spanLength > 0, slot.effectiveScale > 0 else {
             return (false, 0, 0, 0, 0, 0)
@@ -353,7 +393,7 @@ private struct DeponderRubberModifier: ViewModifier {
 
         let scaleX: CGFloat
         let scaleY: CGFloat
-        if isDirectStretch {
+        if directStretch {
             scaleX = CGFloat(
                 DeponderStretchMath.computeStretchScaleX(
                     lengthPx: slot.spanLength,
@@ -416,8 +456,11 @@ private struct DeponderStretchModifier: ViewModifier {
                     }
             }
         } else {
-            // Applied directly upstream to `.deponderRubber(...)`: delegate as direct stretch when enabled.
-            content.preference(key: DeponderRubberDirectStretchPreferenceKey.self, value: enabled)
+            // Applied outside `.deponderRubber(...)` (e.g. `.deponderRubber(...).deponderStretch()`):
+            // pass down via environment so the inner rubber expands directly without child misdetection.
+            content
+                .environment(\.deponderOuterDirectStretch, enabled)
+                .preference(key: DeponderRubberDirectStretchPreferenceKey.self, value: enabled)
         }
     }
 

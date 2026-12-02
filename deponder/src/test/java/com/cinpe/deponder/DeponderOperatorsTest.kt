@@ -879,4 +879,58 @@ class DeponderOperatorsTest {
         ctrl.cancel()
         activityController.destroy()
     }
+
+    @Test
+    fun controllerWave2_elasticitySync_layoutReprojection_zCompaction_andZeroThicknessStem() = runTest {
+        val activityController = Robolectric.buildActivity(Activity::class.java).setup()
+        val activity = activityController.get()
+        val root = FrameLayout(activity)
+        activity.setContentView(root, FrameLayout.LayoutParams(600, 600))
+        ShadowLooper.idleMainLooper(16, TimeUnit.MILLISECONDS)
+        root.layout(0, 0, 600, 600)
+
+        val ctrl = root.deponderRoot()
+        val p1 = View(activity).also { v ->
+            root.addView(v, FrameLayout.LayoutParams(40, 40))
+            v.layout(100, 100, 140, 140)
+            v.deponderPlanet("a", PlanetPhysics(pinned = true))
+        }
+        val p2 = View(activity).also { v ->
+            root.addView(v, FrameLayout.LayoutParams(40, 40))
+            v.layout(300, 100, 340, 140)
+            v.deponderPlanet("b")
+        }
+        val rv = DeponderRubberView(activity).also { view ->
+            view.lineThicknessDp = 0f
+            root.addView(view, FrameLayout.LayoutParams(80, 20))
+            view.layout(0, 0, 80, 20)
+            view.deponderRubber("a", "b", RubberPhysics.fixed(140f, elasticity = 1.2f))
+        }
+
+        // 0dp lineThickness is preserved faithfully without clamping up to 1px.
+        assertEquals(0f, rv.lineThicknessDp, 1e-4f)
+
+        // submitRubberElasticity syncs world + binding + DeponderRubberView physics.
+        ctrl.submitRubberElasticity(3.75f)
+        assertEquals(3.75f, ctrl.activeRubbersByKey.values.first().physics.elasticity, 1e-4f)
+        assertEquals(3.75f, rv.physics.elasticity, 1e-4f)
+
+        // Shifting static layout bounds with unchanged size still reprojects translationX/Y.
+        p1.layout(160, 100, 200, 140)
+        assertEquals(ctrl.world.bodyOf("a")!!.x - 180f, p1.translationX, 1e-3f)
+
+        // Z compaction keeps stacking order while bounding translationZ after many bringToFront calls.
+        repeat(1030) { idx ->
+            ctrl.bringToFront(if (idx % 2 == 0) "a" else "b")
+        }
+        assertTrue(p2.translationZ < 10f)
+        assertTrue(p2.translationZ > p1.translationZ)
+
+        // Pressed state clears on cancel() even while pointer is down.
+        ctrl.setPressed("a", true)
+        assertTrue(ctrl.world.bodyOf("a")!!.isPressed)
+        ctrl.cancel()
+        assertFalse(ctrl.world.bodyOf("a")!!.isPressed)
+        activityController.destroy()
+    }
 }

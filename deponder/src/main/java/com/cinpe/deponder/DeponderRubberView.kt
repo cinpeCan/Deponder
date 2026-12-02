@@ -177,7 +177,7 @@ public class DeponderRubberView @JvmOverloads public constructor(
             require(value.isFinite() && value >= 0f) {
                 "lineThicknessDp must be finite and >= 0f, but was $value"
             }
-            val px = (value * density).coerceIn(1f, MAX_STYLE_DIMENSION_PX)
+            val px = if (value <= 0f) 0f else (value * density).coerceIn(1f, MAX_STYLE_DIMENSION_PX)
             if (_lineThicknessPx != px) {
                 _lineThicknessPx = px
                 syncChildMeasurementsAndRedraw()
@@ -290,10 +290,15 @@ public class DeponderRubberView @JvmOverloads public constructor(
                     else -> DeponderArrowMode.NONE
                 }
                 _lineColor = a.getColor(R.styleable.DeponderRubberView_deponderLineColor, DEFAULT_LINE_COLOR)
-                _lineThicknessPx = a.getDimension(
+                val rawThicknessPx = a.getDimension(
                     R.styleable.DeponderRubberView_deponderLineThickness,
                     DeponderDefaults.Rubber.DEFAULT_THICKNESS_DP * density,
-                ).coerceAtLeast(1f)
+                )
+                _lineThicknessPx = if (rawThicknessPx <= 0f) {
+                    0f
+                } else {
+                    rawThicknessPx.coerceIn(1f, MAX_STYLE_DIMENSION_PX)
+                }
                 _arrowSizePx = a.getDimension(
                     R.styleable.DeponderRubberView_deponderArrowSize,
                     DeponderDefaults.Rubber.DEFAULT_ARROW_SIZE_DP * density,
@@ -319,7 +324,11 @@ public class DeponderRubberView @JvmOverloads public constructor(
 
         addView(
             stemView,
-            LayoutParams(stemBaseWidthPx, max(1, _lineThicknessPx.roundToInt()), Gravity.CENTER),
+            LayoutParams(
+                stemBaseWidthPx,
+                if (_lineThicknessPx > 0f) max(1, _lineThicknessPx.roundToInt()) else 0,
+                Gravity.CENTER,
+            ),
         )
         val initArrowW = max(1, ceil(_arrowSizePx).toInt())
         val initArrowH = max(1, ceil(_arrowSizePx * ARROW_HEIGHT_RATIO).toInt())
@@ -581,11 +590,12 @@ public class DeponderRubberView @JvmOverloads public constructor(
 
         val stemLocalLen = max(0f, localSpan - startInset - endInset)
         val stemW = (if (stemView.width > 0) stemView.width else stemBaseWidthPx).toFloat()
-        val stemH = (if (stemView.height > 0) stemView.height else max(1, _lineThicknessPx.roundToInt())).toFloat()
+        val stemH = (if (stemView.height > 0) stemView.height else max(0, _lineThicknessPx.roundToInt())).toFloat()
+        val stemVisible = _lineThicknessPx > 0f && stemW > 0f && stemLocalLen > 0f
         stemView.pivotX = stemW * 0.5f
         stemView.pivotY = stemH * 0.5f
-        stemView.scaleX = if (stemW > 0f && stemLocalLen > 0f) (stemLocalLen * invRatio) / stemW else 0f
-        stemView.scaleY = 1f
+        stemView.scaleX = if (stemVisible) (stemLocalLen * invRatio) / stemW else 0f
+        stemView.scaleY = if (stemVisible) 1f else 0f
         stemView.translationX = subPixelCenterFixX(stemView, stemW) + ((startInset - endInset) * 0.5f) * invRatio
         stemView.translationY = subPixelCenterFixY(stemView, stemH)
     }
@@ -616,7 +626,7 @@ public class DeponderRubberView @JvmOverloads public constructor(
     }
 
     private fun syncChildMeasurementsAndRedraw() {
-        val nextStemH = max(1, _lineThicknessPx.roundToInt())
+        val nextStemH = if (_lineThicknessPx > 0f) max(1, _lineThicknessPx.roundToInt()) else 0
         val stemLp = stemView.layoutParams as LayoutParams
         if (stemLp.height != nextStemH) {
             stemLp.height = nextStemH
@@ -670,6 +680,7 @@ public class DeponderRubberView @JvmOverloads public constructor(
         }
 
         override fun onDraw(canvas: Canvas) {
+            if (width <= 0 || height <= 0) return
             canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), paint)
         }
     }

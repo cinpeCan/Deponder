@@ -428,5 +428,98 @@ final class DeponderAppleTests: XCTestCase {
         XCTAssertNotNil(state.world.rubberOf(key: EdgeKey(a: "p1", b: "p3")))
         XCTAssertNotNil(state.world.rubberOf(key: EdgeKey(a: "p2", b: "p3")))
     }
+
+    @MainActor
+    func testSwiftUIOuterDirectStretch_setsDirectFlagOnRubberRecord() {
+        let state = DeponderState(physics: .crisp)
+        let rootView = ZStack {
+            Rectangle()
+                .frame(width: 24, height: 4)
+                .deponderRubber(startId: "p1", endId: "p2", insets: .contour(gapDp: 0))
+                .deponderStretch()
+
+            Text("P1")
+                .frame(width: 40, height: 40)
+                .deponderPlanet(id: "p1", physics: PlanetPhysics(pinned: true))
+            Text("P2")
+                .frame(width: 40, height: 40)
+                .deponderPlanet(id: "p2", physics: PlanetPhysics(pinned: false))
+        }
+        .frame(width: 400, height: 300)
+        .deponderRoot(state)
+
+        let hostingView = NSHostingView(rootView: rootView)
+        hostingView.frame = NSRect(x: 0, y: 0, width: 400, height: 300)
+        hostingView.layoutSubtreeIfNeeded()
+        RunLoop.main.run(until: Date().addingTimeInterval(0.05))
+
+        let record = state.rubberRecord(for: EdgeKey(a: "p1", b: "p2"))
+        XCTAssertNotNil(record)
+        XCTAssertTrue(record?.isDirectStretch ?? false)
+    }
     #endif
+
+    @MainActor
+    func testWave3_makeAutoLength_elasticitySync_pendingUnfold_zCompaction_andDeinit() {
+        let autoDefault = RubberPhysics.make()
+        XCTAssertTrue(autoDefault.isAutoLength)
+
+        let styleZero = DeponderRubberStyle(lineThickness: 0)
+        XCTAssertEqual(styleZero.lineThickness, 0)
+
+        var state: DeponderState? = DeponderState(physics: .balanced)
+        let hostToken = UUID()
+        let pA = UUID()
+        let pB = UUID()
+        let rTok = UUID()
+        state?.attachHost(hostToken)
+        state?.unfold()
+        state?.syncPlanet(
+            token: pA,
+            id: "a",
+            physics: PlanetPhysics(pinned: true),
+            baseCenterX: 200,
+            baseCenterY: 200,
+            width: 40,
+            height: 40
+        )
+        state?.syncPlanet(
+            token: pB,
+            id: "b",
+            physics: PlanetPhysics(pinned: false),
+            baseCenterX: 200,
+            baseCenterY: 200,
+            width: 40,
+            height: 40
+        )
+        state?.syncRubber(
+            token: rTok,
+            startId: "a",
+            endId: "b",
+            physics: RubberPhysics.fixed(naturalLengthDp: 120, elasticity: 1.0),
+            insets: .default,
+            width: 60,
+            height: 20
+        )
+        state?.updateViewportSize(width: 500, height: 500)
+
+        // pendingUnfold is batched until stepFrame executes.
+        XCTAssertTrue(state?.stepFrame(dtSeconds: 0.016) ?? false)
+
+        state?.submitRubberElasticity(3.25)
+        XCTAssertEqual(state?.rubberRecord(for: EdgeKey(a: "a", b: "b"))?.physics.elasticity ?? 0, 3.25, accuracy: 1e-4)
+
+        for idx in 0..<1030 {
+            state?.bringToFront(id: idx % 2 == 0 ? "a" : "b")
+        }
+        let za = state?.zOrder(for: "a") ?? 0
+        let zb = state?.zOrder(for: "b") ?? 0
+        XCTAssertLessThan(zb, 10)
+        XCTAssertGreaterThan(zb, za)
+
+        weak let weakState = state
+        state?.detachHost(hostToken)
+        state = nil
+        XCTAssertNil(weakState, "DisplayLinkDriver must not retain-cycle DeponderState")
+    }
 }
