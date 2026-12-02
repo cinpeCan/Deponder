@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-accent="sky">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Deponder — Interactive Physics Playground</title>
+    <meta
+      name="description"
+      content="Non-intrusive force-directed physics operators for Compose Multiplatform, Android Views, SwiftUI, and Pure Web."
+    />
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <link rel="stylesheet" href="./assets/styles.css" />
+  </head>
+  <body>
+    <main id="app" class="app-shell">
+      <div id="stage" class="stage" aria-label="Deponder interactive physics canvas">
+        <svg id="xray-layer" class="overlay-svg xray-layer" aria-hidden="true"></svg>
+      </div>
+
+      <!-- Top 2-Island Header Bar: Brand+Pulse | Inspector & Language -->
+      <header class="top-bar">
+        <div class="brand-island">
+          <a
+            class="brand-link"
+            href="https://github.com/cinpeCan/Deponder"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Deponder
+          </a>
+          <span class="island-divider" aria-hidden="true"></span>
+          <div id="sleep-pill" class="sleep-inline" role="status" aria-live="polite">
+            <span class="sleep-dot" aria-hidden="true"></span>
+            <span id="sleep-text" class="sleep-text">Sleep · 0% CPU</span>
+          </div>
+        </div>
+
+        <div class="top-actions">
+          <button id="btn-theme" class="hud-btn hud-btn-compact" type="button" aria-label="Toggle theme">
+            <svg class="theme-icon-sun" width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <circle cx="8" cy="8" r="3" stroke="currentColor" stroke-width="1.4"/>
+              <path d="M8 1.5V3M8 13V14.5M1.5 8H3M13 8H14.5M3.4 3.4L4.5 4.5M11.5 11.5L12.6 12.6M12.6 3.4L11.5 4.5M4.5 11.5L3.4 12.6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+            </svg>
+            <svg class="theme-icon-moon" width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <path d="M13.2 9.8A5.5 5.5 0 0 1 6.2 2.8a5.5 5.5 0 1 0 7 7Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>
+            </svg>
+          </button>
+          <button id="btn-tuner" class="hud-btn" type="button" aria-expanded="false" aria-controls="tuner-panel">
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <path d="M2.5 4.5H13.5M2.5 8H13.5M2.5 11.5H13.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+              <circle cx="5.5" cy="4.5" r="1.6" fill="var(--surface-solid)" stroke="currentColor" stroke-width="1.4"/>
+              <circle cx="10.5" cy="8" r="1.6" fill="var(--surface-solid)" stroke="currentColor" stroke-width="1.4"/>
+              <circle cx="7" cy="11.5" r="1.6" fill="var(--surface-solid)" stroke="currentColor" stroke-width="1.4"/>
+            </svg>
+            <span class="hud-btn-label" data-i18n="tuner">Tune &amp; Config</span>
+            <span id="tuner-node-chip" class="tuner-node-chip" hidden></span>
+          </button>
+          <button id="btn-lang" class="hud-btn hud-btn-compact" type="button" aria-label="Switch language">
+            中文
+          </button>
+        </div>
+      </header>
+
+      <!-- First-impression micro-hint (dismissed after first interaction) -->
+      <div id="first-hint" class="first-hint" data-i18n="firstHint">
+        Drag any node · Click a node to tune its PlanetPhysics
+      </div>
+
+      <!-- Bottom Floating Canvas Action Toolbar (strictly Deponder runtime actions) -->
+      <div class="dock-wrap">
+        <div class="dock" role="toolbar" aria-label="Deponder runtime actions">
+          <div id="dock-graph-scale" class="dock-seg" role="group" aria-label="Graph node count">
+            <button class="dock-seg-btn active" type="button" data-graph-count="16">16</button>
+            <button class="dock-seg-btn" type="button" data-graph-count="48">48</button>
+          </div>
+          <span class="dock-divider" aria-hidden="true"></span>
+          <button id="btn-unfold" class="dock-action" type="button" title="controller.unfold()">
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <path d="M8 2.2V5.2M8 10.8V13.8M2.2 8H5.2M10.8 8H13.8M4 4L6 6M10 10L12 12M12 4L10 6M6 10L4 12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+            </svg>
+            <span data-i18n="unfold">Unfold</span>
+          </button>
+          <span class="dock-divider" aria-hidden="true"></span>
+          <button id="btn-xray" class="dock-action" type="button" aria-pressed="false" title="Toggle Force X-Ray overlay">
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <circle cx="8" cy="8" r="5.5" stroke="currentColor" stroke-width="1.3" stroke-dasharray="2.4 2"/>
+              <circle cx="8" cy="8" r="2.2" fill="currentColor"/>
+            </svg>
+            <span data-i18n="xrayDock">X-Ray</span>
+          </button>
+          <span class="dock-divider" aria-hidden="true"></span>
+          <button id="btn-add-node" class="dock-action dock-action-primary" type="button" title="controller.planet() + defaultRubber()">
+            <span>+ <span data-i18n="node">Node</span></span>
+          </button>
+          <span id="dock-divider-reset" class="dock-divider" aria-hidden="true" hidden></span>
+          <button id="btn-reset-scene" class="dock-action dock-action-icon" type="button" aria-label="Reset scene" title="Reset scene" hidden>
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <path d="M3.2 7.5A4.8 4.8 0 1 1 4.6 11.4M3.2 4.2v3.3h3.3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <div id="toast" class="micro-toast" aria-live="polite"></div>
+
+      <!-- Floating Contextual Live Physics Tuner Panel (World or Selected Planet) -->
+      <aside id="tuner-panel" class="tuner-panel" data-mobile-tab="controls" aria-hidden="true">
+        <div class="tuner-header">
+          <div class="tuner-title-group">
+            <div id="tuner-world-head">
+              <span class="tuner-title" data-i18n="tunerTitle">Live Physics Tuner</span>
+            </div>
+            <div id="tuner-planet-head" class="tuner-planet-head" hidden>
+              <button id="btn-back-world" class="ctx-back-btn" type="button">
+                ← <span data-i18n="backToWorld">World</span>
+              </button>
+              <span id="tuner-planet-title" class="tuner-planet-title"></span>
+            </div>
+            <span id="tuner-meta" class="tuner-meta tabular-nums">16 nodes · 20 links</span>
+          </div>
+          <div class="tuner-header-actions">
+            <button id="btn-reset-tuner" class="mini-btn" type="button" data-i18n="reset" disabled>Reset</button>
+            <button id="btn-close-tuner" class="mini-btn mini-btn-icon" type="button" aria-label="Close">×</button>
+          </div>
+        </div>
+
+        <div class="tuner-mobile-tabs" role="tablist" aria-label="Tuner view">
+          <button class="tuner-mobile-tab active" type="button" role="tab" aria-selected="true" data-mobile-tab="controls" data-i18n="tabControls">Physics</button>
+          <button class="tuner-mobile-tab" type="button" role="tab" aria-selected="false" data-mobile-tab="code" data-i18n="tabCode">Code</button>
+        </div>
+
+        <div class="tuner-controls">
+          <div id="world-controls" class="control-stack">
+            <div class="control-row">
+              <span class="control-label" data-i18n="preset">Preset</span>
+              <div class="seg-group" id="preset-group">
+                <button class="seg-btn active" type="button" data-preset="balanced" data-i18n="presetBalanced">Balanced</button>
+                <button class="seg-btn" type="button" data-preset="crisp" data-i18n="presetCrisp">Crisp</button>
+                <button class="seg-btn" type="button" data-preset="galaxyInfinite" data-i18n="presetGalaxy">Galaxy</button>
+              </div>
+            </div>
+            <p id="preset-hint" class="preset-hint"></p>
+
+            <label class="slider-row">
+              <span class="slider-head">
+                <span data-i18n="airDamping">Air Damping</span>
+                <code id="val-damping" class="tabular-nums resettable-val">1.45</code>
+              </span>
+              <input id="slider-damping" type="range" min="0.4" max="4.0" step="0.05" value="1.45" />
+            </label>
+
+            <label class="slider-row">
+              <span class="slider-head">
+                <span data-i18n="scale">Scale</span>
+                <code id="val-scale" class="tabular-nums resettable-val">1.00×</code>
+              </span>
+              <input id="slider-scale" type="range" min="0.55" max="1.45" step="0.05" value="1.0" />
+            </label>
+
+            <label class="slider-row">
+              <span class="slider-head">
+                <span data-i18n="springStiffness">Spring Stiffness</span>
+                <code id="val-elasticity" class="tabular-nums resettable-val">12.00</code>
+              </span>
+              <input id="slider-elasticity" type="range" min="0.4" max="24" step="0.02" value="12.0" />
+            </label>
+
+            <div class="sub-controls">
+              <div class="control-row">
+                <span class="control-label" data-i18n="insetsMode">Insets</span>
+                <div class="seg-group" id="inset-mode-group">
+                  <button class="seg-btn active" type="button" data-inset-mode="contour" data-i18n="insetContour">Contour</button>
+                  <button class="seg-btn" type="button" data-inset-mode="fixed" data-i18n="insetFixed">Fixed</button>
+                  <button class="seg-btn" type="button" data-inset-mode="none" data-i18n="insetNone">None</button>
+                </div>
+              </div>
+              <label id="row-inset-gap" class="slider-row">
+                <span class="slider-head">
+                  <span id="label-gap">Contour Gap (dp)</span>
+                  <code id="val-gap" class="tabular-nums resettable-val">4dp</code>
+                </span>
+                <input id="slider-gap" type="range" min="-12" max="24" step="1" value="4" />
+              </label>
+            </div>
+
+            <div class="sub-controls">
+              <div class="control-row">
+                <span class="control-label" data-i18n="accent">Accent</span>
+                <div class="swatch-group" id="accent-swatch-group">
+                  <button class="swatch-btn swatch-sky active" type="button" data-accent="sky" aria-label="Sky"></button>
+                  <button class="swatch-btn swatch-violet" type="button" data-accent="violet" aria-label="Violet"></button>
+                  <button class="swatch-btn swatch-emerald" type="button" data-accent="emerald" aria-label="Emerald"></button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div id="planet-controls" class="control-stack" hidden>
+            <div class="control-row">
+              <span class="control-label" data-i18n="planetAnchor">Anchor</span>
+              <div class="seg-group" id="planet-pin-group">
+                <button class="seg-btn active" type="button" data-planet-pin="false" data-i18n="planetFree">Free</button>
+                <button class="seg-btn" type="button" data-planet-pin="true" data-i18n="pinned">Pinned</button>
+              </div>
+            </div>
+
+            <label class="slider-row">
+              <span class="slider-head">
+                <span data-i18n="planetMass">Mass</span>
+                <code id="val-planet-mass" class="tabular-nums resettable-val">2.3</code>
+              </span>
+              <input id="slider-planet-mass" type="range" min="0.4" max="16.0" step="0.1" value="2.3" />
+            </label>
+
+            <div class="control-row">
+              <span class="control-label" data-i18n="planetRange">Field Range</span>
+              <div class="seg-group" id="planet-range-group">
+                <button class="seg-btn active" type="button" data-planet-range="finite" data-i18n="rangeFinite">Finite</button>
+                <button class="seg-btn" type="button" data-planet-range="infinite" data-i18n="rangeInfinite">Infinite</button>
+              </div>
+            </div>
+
+            <label id="row-planet-radius" class="slider-row">
+              <span class="slider-head">
+                <span data-i18n="planetRadius">Repulsion Radius (dp)</span>
+                <code id="val-planet-radius" class="tabular-nums resettable-val">80dp</code>
+              </span>
+              <input id="slider-planet-radius" type="range" min="0" max="260" step="2" value="80" />
+            </label>
+
+            <label id="row-planet-elasticity" class="slider-row">
+              <span class="slider-head">
+                <span data-i18n="planetStrength">Field Strength</span>
+                <code id="val-planet-elasticity" class="tabular-nums resettable-val">+1.33</code>
+              </span>
+              <input id="slider-planet-elasticity" type="range" min="-2.5" max="6.0" step="0.05" value="1.33" />
+              <span class="slider-scale-ticks" aria-hidden="true">
+                <span data-i18n="strengthAttract">Attract (−)</span>
+                <span class="slider-tick-zero">0</span>
+                <span data-i18n="strengthRepel">Repel (+)</span>
+              </span>
+            </label>
+
+            <div class="sub-controls">
+              <div class="control-row">
+                <span class="control-label" data-i18n="planetActions">Node</span>
+                <button id="btn-delete-planet" class="mini-btn mini-btn-danger" type="button" data-i18n="deleteNode">
+                  Delete Node
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="code-section">
+          <div class="code-tabs-bar">
+            <div class="code-tabs" role="tablist" aria-label="Target language">
+              <button class="code-tab active" type="button" data-platform="kotlin">Kotlin</button>
+              <button class="code-tab" type="button" data-platform="swift">Swift</button>
+              <button class="code-tab" type="button" data-platform="web">Web</button>
+            </div>
+            <button id="btn-copy-code" class="mini-btn" type="button" data-i18n="copy">Copy</button>
+          </div>
+          <pre class="code-pre"><code id="code-lines"></code></pre>
+          <div class="code-footer">
+            <a
+              id="link-docs-guide"
+              class="docs-link"
+              href="https://github.com/cinpeCan/Deponder#platform-guides"
+              target="_blank"
+              rel="noopener noreferrer"
+              data-i18n="docsGuide"
+            >Platform Guides ↗</a>
+          </div>
+        </div>
+      </aside>
+    </main>
+
+    <script type="module" src="./assets/main.js"></script>
+  </body>
+</html>
