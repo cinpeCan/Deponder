@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Deponder Web (Pure DOM + KMP JS(IR))</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #0f172a;
+        --panel: rgba(30, 41, 59, 0.85);
+        --border: rgba(148, 163, 184, 0.25);
+        --text: #f1f5f9;
+        --muted: #94a3b8;
+        --accent: #38bdf8;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        background: radial-gradient(circle at top, #1e293b 0%, var(--bg) 70%);
+        color: var(--text);
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+      }
+      header {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        align-items: center;
+        justify-content: space-between;
+        padding: 14px 20px;
+        border-bottom: 1px solid var(--border);
+        background: var(--panel);
+        backdrop-filter: blur(12px);
+      }
+      .controls {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        align-items: center;
+      }
+      button,
+      select {
+        background: rgba(51, 65, 85, 0.9);
+        color: var(--text);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 6px 12px;
+        font-size: 13px;
+        cursor: pointer;
+      }
+      button:hover {
+        border-color: var(--accent);
+      }
+      .badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 4px 10px;
+        border-radius: 9999px;
+        font-size: 12px;
+        font-weight: 600;
+        background: rgba(15, 23, 42, 0.7);
+        border: 1px solid var(--border);
+      }
+      .dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 9999px;
+        background: #64748b;
+      }
+      .badge.awake .dot {
+        background: #22c55e;
+        box-shadow: 0 0 8px #22c55e;
+      }
+      deponder-root {
+        position: relative;
+        flex: 1;
+        min-height: 520px;
+        overflow: hidden;
+      }
+      .planet-card {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        margin-left: -68px;
+        margin-top: -28px;
+        width: 136px;
+        padding: 10px 12px;
+        border-radius: 14px;
+        border: 1px solid rgba(148, 163, 184, 0.35);
+        background: rgba(30, 41, 59, 0.92);
+        box-shadow: 0 10px 25px rgba(2, 6, 23, 0.45);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        user-select: none;
+        cursor: grab;
+        /* Coexists cleanly with Deponder's CSS individual `translate` & `scale`! */
+        transition: transform 140ms ease, border-color 140ms ease;
+      }
+      .planet-card:hover {
+        transform: scale(1.06);
+        border-color: var(--accent);
+      }
+      .planet-card:active {
+        cursor: grabbing;
+      }
+      .planet-card.core {
+        background: linear-gradient(135deg, rgba(79, 70, 229, 0.9), rgba(30, 41, 59, 0.95));
+      }
+      .pin-btn {
+        padding: 2px 7px;
+        font-size: 11px;
+        border-radius: 999px;
+      }
+      .toast {
+        position: fixed;
+        bottom: 16px;
+        right: 16px;
+        padding: 8px 14px;
+        border-radius: 10px;
+        background: rgba(15, 23, 42, 0.92);
+        border: 1px solid var(--border);
+        font-size: 12px;
+        color: var(--muted);
+        pointer-events: none;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div>
+        <strong>Deponder Pure Web</strong>
+        <span style="color: var(--muted); font-size: 12px; margin-left: 8px;">
+          KMP JS(IR) + CSS Individual Transforms + Pointer Events
+        </span>
+      </div>
+      <div class="controls">
+        <label style="font-size: 12px; color: var(--muted);">
+          Preset:
+          <select id="preset-select">
+            <option value="balanced" selected>Balanced</option>
+            <option value="crisp">Crisp</option>
+            <option value="galaxyInfinite">GalaxyInfinite</option>
+          </select>
+        </label>
+        <label style="font-size: 12px; color: var(--muted); display: inline-flex; align-items: center; gap: 6px;">
+          Scale:
+          <input id="scale-range" type="range" min="0.5" max="1.5" step="0.05" value="1" />
+        </label>
+        <button id="unfold-btn" type="button">Unfold</button>
+        <button id="add-btn" type="button">+ Add Node</button>
+        <span id="awake-badge" class="badge">
+          <span class="dot"></span>
+          <span id="awake-label">Idle Sleep (0% CPU)</span>
+        </span>
+      </div>
+    </header>
+
+    <deponder-root id="graph" preset="balanced">
+      <deponder-rubber from="core" to="dom" label="drives" arrow="end" line-color="#60a5fa"></deponder-rubber>
+      <deponder-rubber from="core" to="quadtree" label="O(N log N)" arrow="both" line-color="#a78bfa"></deponder-rubber>
+      <deponder-rubber from="dom" to="pointer" label="touchSlop" arrow="end" line-color="#34d399"></deponder-rubber>
+      <deponder-rubber from="dom" to="css" label="0 reflow" arrow="end" line-color="#f472b6"></deponder-rubber>
+
+      <div class="planet-card core" data-deponder-planet="core" data-deponder-pinned data-deponder-drag>
+        <span>Core</span>
+        <button class="pin-btn" type="button" data-pin-id="core">Pinned</button>
+      </div>
+      <div class="planet-card" data-deponder-planet="dom" data-deponder-drag>
+        <span>DOM</span>
+        <button class="pin-btn" type="button" data-pin-id="dom">Pin</button>
+      </div>
+      <div class="planet-card" data-deponder-planet="quadtree" data-deponder-drag>
+        <span>Quadtree</span>
+        <button class="pin-btn" type="button" data-pin-id="quadtree">Pin</button>
+      </div>
+      <div class="planet-card" data-deponder-planet="pointer" data-deponder-drag>
+        <span>Pointer</span>
+        <button class="pin-btn" type="button" data-pin-id="pointer">Pin</button>
+      </div>
+      <div class="planet-card" data-deponder-planet="css" data-deponder-drag>
+        <span>CSS</span>
+        <button class="pin-btn" type="button" data-pin-id="css">Pin</button>
+      </div>
+    </deponder-root>
+
+    <div id="toast" class="toast">
+      Serve via HTTP (e.g. <code>python3 -m http.server</code> from <code>web/</code>). Hover cards to see CSS <code>transform</code> coexist with Deponder <code>translate</code>!
+    </div>
+
+    <script type="importmap">
+      {
+        "imports": {
+          "@cinpecan/deponder-core": "../../packages/core/dist/index.js"
+        }
+      }
+    </script>
+    <script type="module">
+      import { registerDeponderElements } from "../../packages/dom/dist/index.js";
+
+      registerDeponderElements();
+
+      const root = document.getElementById("graph");
+      const badge = document.getElementById("awake-badge");
+      const awakeLabel = document.getElementById("awake-label");
+      const toast = document.getElementById("toast");
+
+      const updateAwakeUi = (awake) => {
+        badge.classList.toggle("awake", awake);
+        awakeLabel.textContent = awake ? "Simulating (rAF)" : "Idle Sleep (0% CPU)";
+      };
+
+      root.addEventListener("deponderwakechange", (e) => updateAwakeUi(e.detail.isAwake));
+
+      document.getElementById("preset-select").addEventListener("change", (e) => {
+        root.setAttribute("preset", e.target.value);
+      });
+
+      document.getElementById("scale-range").addEventListener("input", (e) => {
+        root.setAttribute("scale", e.target.value);
+      });
+
+      document.getElementById("unfold-btn").addEventListener("click", () => {
+        root.unfold();
+      });
+
+      let extraCount = 0;
+      const anchorIds = ["core", "dom", "quadtree", "pointer", "css"];
+      document.getElementById("add-btn").addEventListener("click", () => {
+        extraCount += 1;
+        const id = `node-${extraCount}`;
+        const parentId = anchorIds[extraCount % anchorIds.length];
+
+        const rubber = document.createElement("deponder-rubber");
+        rubber.setAttribute("from", parentId);
+        rubber.setAttribute("to", id);
+        rubber.setAttribute("arrow", "end");
+        rubber.setAttribute("label", "link");
+        root.prepend(rubber);
+
+        const card = document.createElement("div");
+        card.className = "planet-card";
+        card.setAttribute("data-deponder-planet", id);
+        card.setAttribute("data-deponder-drag", "");
+        card.innerHTML = `<span>${id}</span><button class="pin-btn" type="button" data-pin-id="${id}">Pin</button>`;
+        root.appendChild(card);
+        anchorIds.push(id);
+      });
+
+      root.addEventListener("click", (e) => {
+        const btn = e.target.closest("button[data-pin-id]");
+        if (!btn) return;
+        const id = btn.getAttribute("data-pin-id");
+        const card = btn.closest("[data-deponder-planet]");
+        const nextPinned = !card.hasAttribute("data-deponder-pinned");
+        if (nextPinned) {
+          card.setAttribute("data-deponder-pinned", "");
+          btn.textContent = "Pinned";
+        } else {
+          card.removeAttribute("data-deponder-pinned");
+          btn.textContent = "Pin";
+        }
+        toast.textContent = `Clicked ${id} button! pinned=${nextPinned} (drag touchSlop preserved click)`;
+      });
+
+      // Trigger initial unfold after upgrade.
+      requestAnimationFrame(() => root.unfold());
+    </script>
+  </body>
+</html>

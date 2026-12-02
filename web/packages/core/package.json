@@ -1,0 +1,42 @@
+{
+  "name": "@cinpecan/deponder-core",
+  "version": "0.7.1",
+  "description": "Pure Kotlin Multiplatform force-directed graph physics kernel and hybrid quadtree engine for Web/Node ESM.",
+  "type": "module",
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./bridge": {
+      "types": "./generated/deponder-core-bridge.d.mts",
+      "import": "./generated/deponder-core-bridge.mjs"
+    }
+  },
+  "files": [
+    "dist",
+    "generated"
+  ],
+  "sideEffects": false,
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "tsc -p tsconfig.test.json && node --test dist-test/test/core.test.js"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/cinpeCan/Deponder.git",
+    "directory": "web/packages/core"
+  },
+  "homepage": "https://github.com/cinpeCan/Deponder#readme",
+  "bugs": {
+    "url": "https://github.com/cinpeCan/Deponder/issues"
+  },
+  "license": "Apache-2.0"
+}

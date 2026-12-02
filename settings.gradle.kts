@@ -52,6 +52,7 @@ dependencyResolutionManagement {
 
 rootProject.name = "Deponder"
 include(":deponder-core")
+include(":deponder-web-core")
 include(":deponder")
 include(":deponder-compose")
 include(":deponder-bom")

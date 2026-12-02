@@ -1,0 +1,23 @@
+{
+  "name": "deponder-web-workspace",
+  "private": true,
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "build": "npm run build --workspaces",
+    "typecheck": "npm run typecheck --workspaces",
+    "test": "npm test --workspace=@cinpecan/deponder-core && npm test --workspace=@cinpecan/deponder-dom && npm test --workspace=@cinpecan/deponder-react",
+    "measure": "node scripts/measure-bundles.mjs",
+    "playground:typecheck": "tsc -p playground/tsconfig.json --noEmit",
+    "playground:build": "node scripts/build-playground.mjs",
+    "playground:dev": "node scripts/build-playground.mjs --serve"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.2",
+    "@types/react": "^19.0.10",
+    "esbuild": "^0.25.0",
+    "react": "^19.0.0",
+    "typescript": "^5.7.3"
+  }
+}

@@ -12,3 +12,8 @@ gradle/gradle-daemon-jvm.properties
 .swiftpm/
 .build/
 kotlin-js-store/
+web/node_modules/
+web/packages/core/generated/
+web/packages/*/dist/
+web/packages/*/dist-test/
+web/playground/dist/

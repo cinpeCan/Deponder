@@ -55,6 +55,17 @@ kotlin {
         browser()
     }
 
+    js {
+        browser()
+        nodejs {
+            testTask {
+                useMocha {
+                    timeout = "10s"
+                }
+            }
+        }
+    }
+
     sourceSets {
         commonMain.dependencies {
             implementation(libs.kotlinx.coroutines.core)

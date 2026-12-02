@@ -1,0 +1,43 @@
+{
+  "name": "@cinpecan/deponder-react",
+  "version": "0.7.1",
+  "description": "Thin React bindings for @cinpecan/deponder-dom with zero per-frame React re-renders.",
+  "type": "module",
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "sideEffects": false,
+  "dependencies": {
+    "@cinpecan/deponder-dom": "0.7.1"
+  },
+  "peerDependencies": {
+    "react": ">=18.0.0"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "tsc -p tsconfig.test.json && node --test dist-test/test/react.test.js"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/cinpeCan/Deponder.git",
+    "directory": "web/packages/react"
+  },
+  "homepage": "https://github.com/cinpeCan/Deponder#readme",
+  "bugs": {
+    "url": "https://github.com/cinpeCan/Deponder/issues"
+  },
+  "license": "Apache-2.0"
+}
