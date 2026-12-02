@@ -45,7 +45,7 @@
   <!-- ==================== LEFT PANEL: 5 NON-INTRUSIVE OPERATORS ==================== -->
   <rect x="18" y="18" width="468" height="324" rx="14" fill="#FFFFFF" stroke="#DCE3F2" stroke-width="1.2" filter="url(#cardShadow)"/>
   <text x="34" y="42" class="panel-title">Non-Intrusive Spatial Model (5 Symmetric Operators)</text>
-  <text x="34" y="58" class="panel-sub">Zero wrapper layouts — layer-only RenderNode / GraphicsLayer transforms</text>
+  <text x="34" y="58" class="panel-sub">Zero wrapper layouts — RenderNode / GraphicsLayer / SwiftUI / CSS translate</text>
 
   <!-- deponderRoot container box -->
   <rect x="34" y="72" width="436" height="252" rx="12" fill="#F8FAFF" stroke="#93A5CF" stroke-width="1.5" stroke-dasharray="5 4"/>
@@ -115,7 +115,7 @@
   <text x="530" y="90" class="badge-text" fill="#3730A3">CONTROL PLANE (loopGateFlow)</text>
   <text x="530" y="106" class="small-note" fill="#312E81">attached &amp;&amp; started &amp;&amp; hasBodies</text>
   <text x="530" y="120" class="small-note" fill="#312E81">&amp;&amp; energyAwake (distinctUntilChanged)</text>
-  <text x="530" y="136" class="mono badge-text" fill="#4F46E5">Choreographer / withFrameNanos</text>
+  <text x="530" y="136" class="mono badge-text" fill="#4F46E5">VSYNC / DisplayLink / rAF</text>
 
   <!-- Data Plane Card -->
   <rect x="728" y="72" width="196" height="74" rx="10" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.2"/>

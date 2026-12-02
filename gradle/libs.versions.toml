@@ -2,19 +2,22 @@
 agp = "9.2.1"
 kotlin = "2.4.21"
 composeMultiplatform = "1.12.2"
-dokka = "2.2.0"
+dokka = "2.3.0"
 vanniktechPublish = "0.37.0"
 compileSdk = "37"
 minSdk = "23"
-targetSdk = "36"
-androidxAnnotation = "1.9.1"
-androidxLifecycle = "2.10.0"
+targetSdk = "37"
+asm = "9.11.1"
+androidxAnnotation = "1.11.0"
+androidxLifecycle = "2.11.1"
 kotlinxCoroutines = "1.11.0"
 junit = "4.13.2"
-robolectric = "4.16.1"
-androidxTestCore = "1.6.1"
+robolectric = "4.18.1"
+androidxTestCore = "1.7.0"
 
 [libraries]
+kotlin-metadata-jvm = { module = "org.jetbrains.kotlin:kotlin-metadata-jvm", version.ref = "kotlin" }
+asm = { module = "org.ow2.asm:asm", version.ref = "asm" }
 androidx-annotation = { module = "androidx.annotation:annotation", version.ref = "androidxAnnotation" }
 androidx-lifecycle-common = { module = "androidx.lifecycle:lifecycle-common", version.ref = "androidxLifecycle" }
 androidx-lifecycle-runtime-ktx = { module = "androidx.lifecycle:lifecycle-runtime-ktx", version.ref = "androidxLifecycle" }

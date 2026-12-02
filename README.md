@@ -1,15 +1,23 @@
 # Deponder
 
+[![Live Playground](https://img.shields.io/badge/Playground-Live_Demo-38bdf8?style=flat&logo=googlechrome&logoColor=white)](https://cinpecan.github.io/Deponder/)
 [![Maven Central](https://img.shields.io/maven-central/v/io.github.cinpecan/deponder.svg?label=Maven%20Central)](https://search.maven.org/search?q=g:%22io.github.cinpecan%22%20AND%20a:%22deponder%22)
+[![CI](https://github.com/cinpeCan/Deponder/actions/workflows/ci.yml/badge.svg)](https://github.com/cinpeCan/Deponder/actions/workflows/ci.yml)
 
 <p align="start">
   <a href="README_zh.md"><b>中文说明</b></a>
 </p>
 
-Deponder is a force-directed physics interaction library for **Compose Multiplatform** (Android, iOS, Desktop, Web/Wasm), **SwiftUI** (iOS 18+, macOS 15+ via Swift Package Manager + official Kotlin Swift Export), and **Android Views**. Attach physical bodies, spring links, and click-safe dragging directly to standard UI components via `Modifier`s, SwiftUI `View` modifiers, or `View` extensions—updating render transforms without wrapper layouts or per-frame relayout.
+Deponder is a non-intrusive force-directed physics interaction library for **Compose Multiplatform**, **Android Views**, **SwiftUI**, and **Pure Web**. Attach point-mass repulsion, spring links, and click-safe dragging directly to standard UI components—updating render transforms with zero wrapper layouts or per-frame relayout.
 
 <p align="center">
-  <img src="docs/assets/deponder-demo.gif" width="360" alt="Deponder Demo" />
+  <a href="https://cinpecan.github.io/Deponder/">
+    <img src="docs/assets/deponder-demo.gif" width="360" alt="Deponder Demo" />
+  </a>
+</p>
+
+<p align="center">
+  <a href="https://cinpecan.github.io/Deponder/"><b>▶ Try Interactive Playground &amp; Live Physics Tuner</b></a>
 </p>
 
 ## Architecture & Operators
@@ -18,77 +26,41 @@ Deponder is a force-directed physics interaction library for **Compose Multiplat
   <img src="docs/assets/deponder-architecture.svg" width="880" alt="Deponder Architecture" />
 </p>
 
-All UI toolkits share the same five-operator model backed by a single UI-agnostic `deponder-core` kernel — invoked as `Modifier.deponder*` in Compose, `View.deponder*` in SwiftUI, and `View` / `ViewGroup.deponder*` in Android Views:
+All hosts share the same five-operator model backed by a single UI-agnostic `deponder-core` kernel:
 
 | Operator | Attach To | Role |
 | :--- | :--- | :--- |
-| `deponderRoot` | Container (`Box`, `ZStack`, `ViewGroup`) | Simulation coordinate space and frame loop |
+| `deponderRoot` | Container (`Box`, `ViewGroup`, `ZStack`, `HTMLElement`) | Simulation coordinate space and frame loop |
 | `deponderPlanet` | Node component | Point-mass body with repulsion range and pinning |
 | `deponderRubber` | Link component | Hooke spring link with endpoint safe-area trimming |
 | `deponderStretch` | Link or inner line child | Stretches a custom link or inner child along the span |
 | `deponderDrag` | Node or drag handle | Pointer dragging with `touchSlop` click preservation |
 
-- **Hierarchy rules**: In Compose and SwiftUI, `deponderPlanet` and `deponderRubber` can live at any static nesting depth inside `deponderRoot` (and in SwiftUI, `.deponderDrag()` works both outside `.deponderPlanet()` and on inner child handles). In Compose, use `EdgeKey(a, b)` as a symmetric, collision-free `key(...)` for undirected links. In Android Views, `deponderPlanet` and `deponderRubber` views must be **direct children** of the `deponderRoot` `ViewGroup` (bindings store private keyed tag IDs and never alter `View.getTag()`, child order, or `clipChildren`).
-- **Gesture coexistence**: `deponderDrag` defers interception until pointer movement exceeds `touchSlop`, keeping `.clickable {}`, SwiftUI `Button` / `.onTapGesture`, `OnClickListener`, `OnLongClickListener`, and touch ripples intact. It can be attached to the planet component itself or to an inner drag-handle child.
-- **Frame scheduling & sleep**: Simulation steps use `1/120s` adaptive sub-stepping for consistent motion across 60Hz–240Hz displays and suspend display-link / VSYNC frame callbacks (`isAwake == false`) once free-body velocities and accelerations settle below rest thresholds. Any state mutation or touch interaction resumes the loop on demand.
+- **Zero wrapper layouts & zero per-frame relayout**: Updates flow exclusively through graphics-layer transforms (`GraphicsLayer` / `RenderNode` / SwiftUI `offset` / CSS individual `translate`), leaving existing animations and hover transforms intact.
+- **Click-safe gesture coexistence**: `deponderDrag` defers interception until pointer travel exceeds `touchSlop`, preserving `.clickable {}`, `OnClickListener`, SwiftUI `Button` / `.onTapGesture`, and inner `<button>` / `<a>` clicks.
+- **1/120s sub-stepping & idle sleep**: Frame-rate-independent integration across 60Hz–240Hz displays suspends frame callbacks (`isAwake == false`, 0% CPU) once motion settles, waking automatically on state or pointer changes.
 
-## Installation
+## Platform Guides
 
-### Gradle / Maven Central
+<details>
+<summary><b>Compose Multiplatform &amp; Jetpack Compose</b> — <code>io.github.cinpecan:deponder-compose:0.7.1</code> (Android · iOS · Desktop · Web/Wasm)</summary>
 
-| Artifact | Target | Platforms |
-| :--- | :--- | :--- |
-| `deponder-compose` | Compose Multiplatform & Jetpack Compose | Android, iOS, Desktop (JVM 17), Web (`wasmJs`) |
-| `deponder` | Android `View` / `ViewGroup` | Android (`minSdk 23`, JVM 17) |
-| `deponder-core` | Headless simulation / custom `Canvas` | Android, iOS, macOS (`macosArm64`), Desktop (JVM 17), Web (`wasmJs`) |
-| `deponder-bom` | Maven BOM for version alignment | All |
-
-All Maven artifacts are published under `io.github.cinpecan`. `deponder-compose` depends only on `compose-runtime` and `compose-ui` (no `compose-foundation` or Material); `deponder` depends only on `lifecycle-common`.
-
-**Compose Multiplatform (`commonMain`) or Jetpack Compose:**
+**Installation** (`compose-runtime` + `compose-ui` only; zero `compose-foundation` or Material dependencies):
 
 ```kotlin
 dependencies {
-    implementation("io.github.cinpecan:deponder-compose:0.7.0")
+    implementation("io.github.cinpecan:deponder-compose:0.7.1")
 }
-```
 
-**Android View:**
-
-```kotlin
+// Hybrid Android View + Compose projects can align versions via BOM:
 dependencies {
-    implementation("io.github.cinpecan:deponder:0.7.0")
-}
-```
-
-**Hybrid Android View + Compose (with BOM):**
-
-```kotlin
-dependencies {
-    implementation(platform("io.github.cinpecan:deponder-bom:0.7.0"))
+    implementation(platform("io.github.cinpecan:deponder-bom:0.7.1"))
     implementation("io.github.cinpecan:deponder")
     implementation("io.github.cinpecan:deponder-compose")
 }
 ```
 
-### Swift Package Manager (Native iOS 18+ / macOS 15+)
-
-Add `https://github.com/cinpeCan/Deponder.git` (`0.7.0`+) in Xcode (**File → Add Package Dependencies…**) or `Package.swift` — zero Kotlin/Gradle toolchain or Objective-C bridging required:
-
-| Product | Target | Platforms |
-| :--- | :--- | :--- |
-| `Deponder` | Native SwiftUI operators + `DeponderDefaultRubber` (re-exports `DeponderCore`) | iOS 18+, macOS 15+ (`arm64`) |
-| `DeponderCore` | Headless Swift Export physics kernel (`SimulationWorld`, configs, presets) | iOS 18+, macOS 15+ (`arm64`) |
-
-```swift
-dependencies: [
-    .package(url: "https://github.com/cinpeCan/Deponder.git", from: "0.7.0")
-]
-```
-
-## Quick Start: Compose Multiplatform
-
-Mount `Modifier.deponderRoot` on an unconstrained container such as `Box`:
+**Quick Start** (mount `Modifier.deponderRoot` on an unconstrained container such as `Box`):
 
 ```kotlin
 val state = rememberDeponderState(
@@ -130,9 +102,26 @@ Box(modifier = Modifier.fillMaxSize().deponderRoot(state)) {
 }
 ```
 
-## Quick Start: Android View (Kotlin, XML & Java)
+**Conventions & Custom Styling**
 
-Mount `deponderRoot` on a container such as `FrameLayout`, `ConstraintLayout`, or `CoordinatorLayout` with planet and rubber views added as **direct children**:
+- **Any static nesting depth**: `deponderPlanet` and `deponderRubber` can sit inside nested wrappers under `deponderRoot`, and `Modifier.deponderDrag()` works on either the planet node or an inner drag handle. Use `EdgeKey(a, b)` inside `key(...)` for symmetric, collision-free undirected links.
+- **Built-in link styling**: customize `DeponderDefaultRubber` via `DeponderRubberStyle.of(lineColor, lineThickness, arrowSize, labelColor, labelTextSize, labelBackgroundColor)`.
+- **Custom link layouts**: chain `Modifier.deponderRubber(startId, endId, physics, insets)` on a link container and `Modifier.deponderStretch()` on the line child (or root link modifier) so sibling badges/labels stay unscaled.
+
+</details>
+
+<details>
+<summary><b>Android Native View</b> — <code>io.github.cinpecan:deponder:0.7.1</code> (Kotlin · XML · Java · <code>minSdk 23</code>)</summary>
+
+**Installation** (`lifecycle-common` only; stores bindings in private keyed tag IDs without overwriting `View.getTag()`, reordering children, or modifying `clipChildren`):
+
+```kotlin
+dependencies {
+    implementation("io.github.cinpecan:deponder:0.7.1")
+}
+```
+
+**Quick Start (Kotlin)** (planet and rubber views must be **direct children** of the `deponderRoot` `ViewGroup`):
 
 ```kotlin
 val controller = rootFrameLayout.deponderRoot(
@@ -151,15 +140,13 @@ cardUi.deponderPlanet("ui")
 cardUi.deponderDrag()
 cardUi.setOnClickListener { showDetail("ui") }
 
-// Safe to call before the first layout pass completes
-controller.unfold()
+controller.unfold() // safe before initial layout completes
 
-// Unbind dynamically removed views when needed
-// cardUi.clearDeponderPlanet()
-// rubberView.clearDeponderRubber()
+// Unbind dynamically removed views when needed:
+// cardUi.clearDeponderPlanet(); rubberView.clearDeponderRubber()
 ```
 
-`DeponderRubberView` also supports XML inflation and binds automatically on attach when both `app:deponderStartId` and `app:deponderEndId` are provided:
+**XML Layout & Attributes** (`DeponderRubberView` binds automatically on attach when both endpoints are set):
 
 ```xml
 <com.cinpe.deponder.DeponderRubberView
@@ -173,11 +160,34 @@ controller.unfold()
     app:deponderInsets="both" />
 ```
 
-Java callers can use static methods on `DeponderViews` (`deponderRoot`, `deponderPlanet`, `deponderRubber`, `deponderStretch`, `deponderDrag`, `clearDeponderPlanet`, `clearDeponderRubber`) alongside fluent `with*` builders on `DeponderRubberView`.
+- **Topology & physics**: `app:deponderStartId`, `app:deponderEndId`, `app:deponderElasticity`, `app:deponderNaturalLength` (`wrap_content` or dimension), `app:deponderInsets` (`both`, `none`, `start`, `end`, or dimension), `app:deponderInsetGap`
+- **Visual styling**: `app:deponderLabel`, `app:deponderArrowMode` (`none`, `end`, `start`, `both`), `app:deponderLineColor`, `app:deponderLineThickness`, `app:deponderArrowSize`, `app:deponderLabelColor`, `app:deponderLabelTextSize`, `app:deponderLabelBackgroundColor`
 
-## Quick Start: SwiftUI (iOS 18+ / macOS 15+)
+**Java Interop, Custom Links & Controller Extras**
 
-Mount `.deponderRoot(state)` on an unconstrained container such as `ZStack`:
+- **Java callers**: use static helpers on `DeponderViews` (`deponderRoot`, `deponderPlanet`, `deponderRubber`, `deponderStretch`, `deponderDrag`, `clearDeponderPlanet`, `clearDeponderRubber`) and fluent `with*` builders on `DeponderRubberView` (`withLabel`, `withArrowMode`, `withInsets`, `withPhysics`, `withLineStyle`, `withLabelStyle`).
+- **Custom link views**: call `linkContainer.deponderRubber(startId, endId, physics, insets)` and mark the stretching line child with `lineView.deponderStretch()` or XML `android:tag="@string/deponder_stretch"`.
+- **Android controller extras**: alongside the shared runtime control surface, `DeponderController` exposes `cancel()`, `isCancelled`, and `rootView` (and `deponderDrag()` preserves `OnClickListener`, `OnLongClickListener`, and ripples).
+
+</details>
+
+<details>
+<summary><b>SwiftUI</b> — SwiftPM <code>Deponder</code> / <code>DeponderCore</code> (Native iOS 18+ · macOS 15+ · Zero Gradle)</summary>
+
+**Installation (Swift Package Manager)** — powered by official Kotlin Swift Export (**zero Kotlin/Gradle toolchain or Objective-C bridging required**). Add `https://github.com/cinpeCan/Deponder.git` (`0.7.1`+) in Xcode (**File → Add Package Dependencies…**) or `Package.swift`:
+
+| Product | Target | Platforms |
+| :--- | :--- | :--- |
+| `Deponder` | Native SwiftUI operators + `DeponderDefaultRubber` (re-exports `DeponderCore`) | iOS 18+, macOS 15+ (`arm64`) |
+| `DeponderCore` | Headless Swift Export physics kernel (`SimulationWorld`, configs, presets) | iOS 18+, macOS 15+ (`arm64`) |
+
+```swift
+dependencies: [
+    .package(url: "https://github.com/cinpeCan/Deponder.git", from: "0.7.1")
+]
+```
+
+**Quick Start** (mount `.deponderRoot(state)` on an unconstrained container such as `ZStack`):
 
 ```swift
 import Deponder
@@ -216,11 +226,88 @@ struct KnowledgeGraphView: View {
 }
 ```
 
-## Physics Configuration & Presets
+**Conventions & Custom Styling**
 
-### Built-in Presets
+- **Hierarchy & drag**: `.deponderPlanet` and `.deponderRubber` / `DeponderDefaultRubber` work at any static nesting depth; `.deponderDrag()` works both outside `.deponderPlanet(...)` and on inner drag-handle child views. Driven by `CADisplayLink` / `CVDisplayLink`.
+- **Styling & custom links**: customize `DeponderDefaultRubber` via `DeponderRubberStyle(lineColor:lineThickness:arrowSize:labelColor:labelTextSize:labelBackgroundColor:)`, or attach `.deponderRubber(startId:endId:physics:insets:)` on a container + `.deponderStretch()` on its line child.
 
-`DeponderDefaults.Presets` provides three ready-to-use configurations:
+</details>
+
+<details>
+<summary><b>Pure Web</b> — <code>@cinpecan/deponder-dom</code> / <code>deponder-react</code> / <code>deponder-core</code> (HTML · DOM · React · Zero Kotlin)</summary>
+
+Synchronous ESM + `.d.ts` bindings compiled via Kotlin/JS (IR) with `kotlinx-coroutines-core` 100% eliminated by DCE — **no `.wasm` loading, no `await init()`, and no `COOP/COEP` headers**:
+
+| Package | Role | Minified (Gzip) |
+| :--- | :--- | ---: |
+| `@cinpecan/deponder-core` | Synchronous KMP JS(IR) physics kernel, presets, `DeponderWorld`, `Float32Array` snapshots | **36.3 KB** (Brotli 31.4 KB) |
+| `@cinpecan/deponder-dom` | Zero-dep DOM 5-operator engine, Pointer Events drag, `createDefaultRubber`, Web Components | **45.6 KB** (Brotli 39.8 KB) |
+| `@cinpecan/deponder-react` | Thin React hooks & `<DeponderRoot>` / `<DeponderDefaultRubber>` (0 re-renders/frame) | Peer: `react >= 18` |
+
+To build the JS(IR) bridge and packages locally in this repo (or try zero-install in the [Live Playground](https://cinpecan.github.io/Deponder/)): `./gradlew :deponder-web-core:assembleDeponderWebCorePackage && npm --prefix web install && npm --prefix web run build`
+
+**Quick Start (React — zero per-frame re-renders)**
+
+```tsx
+import { useEffect, useRef } from "react";
+import {
+  DeponderDefaultRubber, DeponderRoot, type DeponderRootController,
+  useDeponderDrag, useDeponderPlanet, useMergedRefs,
+} from "@cinpecan/deponder-react";
+
+function PlanetCard({ id, pinned = false, label }: { id: string; pinned?: boolean; label: string }) {
+  const ref = useMergedRefs(useDeponderPlanet<HTMLDivElement>(id, { pinned }), useDeponderDrag<HTMLDivElement>());
+  return <div ref={ref} className="absolute left-1/2 top-1/2 hover:scale-105 transition-transform">{label}</div>;
+}
+
+export function KnowledgeGraph() {
+  const ctrlRef = useRef<DeponderRootController | null>(null);
+  useEffect(() => { ctrlRef.current?.unfold(); }, []);
+
+  return (
+    <DeponderRoot controllerRef={ctrlRef} physics="balanced" style={{ width: "100%", height: 520 }}>
+      <DeponderDefaultRubber startId="core" endId="ui" label="drives" arrowMode="end" />
+      <PlanetCard id="core" pinned label="Core" />
+      <PlanetCard id="ui" label="UI" />
+    </DeponderRoot>
+  );
+}
+```
+
+**Quick Start (Zero-Build HTML Web Components & Vanilla DOM)**
+
+```html
+<style>[data-deponder-planet] { position: absolute; left: 50%; top: 50%; padding: 8px 14px; border-radius: 10px; }</style>
+<script type="importmap">
+{ "imports": { "@cinpecan/deponder-core": "./node_modules/@cinpecan/deponder-core/dist/index.js", "@cinpecan/deponder-dom": "./node_modules/@cinpecan/deponder-dom/dist/index.js" } }
+</script>
+
+<deponder-root id="graph" preset="balanced" style="height: 520px;">
+  <deponder-rubber from="core" to="dom" label="drives" arrow="end"></deponder-rubber>
+  <div data-deponder-planet="core" data-deponder-pinned data-deponder-drag>Core</div>
+  <div data-deponder-planet="dom" data-deponder-drag>DOM</div>
+</deponder-root>
+
+<script type="module">
+  import { registerDeponderElements } from "@cinpecan/deponder-dom";
+  registerDeponderElements();
+  requestAnimationFrame(() => document.getElementById("graph").unfold());
+</script>
+```
+
+Imperative Vanilla DOM uses the same 5 operators on `deponderRoot(containerEl, { physics: DeponderPresets.balanced })`: `root.defaultRubber(...)`, `root.planet(...)`, `root.drag(...)`, `root.rubber(...)`, `root.stretch(...)`, `root.unfold()`, `root.destroy()`.
+
+**Declarative Attributes, Styling & Web Guarantees**
+
+- **HTML attributes**: `<deponder-root>` (`preset`, `scale`); `<deponder-rubber>` (`from`, `to`, `label`, `arrow`, `insets`, `natural-length`, `elasticity`, `line-color`, `label-color`); nodes (`data-deponder-planet`, `data-deponder-pinned`, `data-deponder-mass`, `data-deponder-repulsion`, `data-deponder-elasticity`); drag (`data-deponder-drag`, `data-deponder-touch-slop`); custom links (`data-deponder-rubber="a:b"` or `data-deponder-start`/`data-deponder-end`, `data-deponder-insets`, `data-deponder-natural-length`, `data-deponder-stretch`).
+- **Styling & custom links**: pass `style={{ lineColor, lineThickness, arrowSize, labelColor, labelTextSize, labelBackgroundColor }}` to `defaultRubber` / `<DeponderDefaultRubber />`, or pair `root.rubber` / `useDeponderRubber` with `root.stretch` / `useDeponderStretch`.
+- **Web engineering guarantees**: updates CSS individual `style.translate` / `scale` / `rotate` (`px == dp`, `density = 1.0`) without overwriting `el.style.transform`; sets `isolation: isolate` on root so `z-index: -1` links sit cleanly above solid backgrounds; defers `setPointerCapture` past `touchSlop` so nested `<button>`/`<a>` clicks never drop; exposes `setScale(scale)`, `syncLayout()`, `stepFrame(dtSeconds)`, and `destroy()` on `DeponderRootController`.
+
+</details>
+
+## Physics, Insets & Runtime Control
+
+All hosts share the deterministic `deponder-core` presets (`DeponderDefaults.Presets`, or `DeponderPresets` on Web) and runtime control surface:
 
 | Preset | Damping | Wall / Node Range | Spring | Characteristics |
 | :--- | :--- | :--- | :--- | :--- |
@@ -228,7 +315,14 @@ struct KnowledgeGraphView: View {
 | `Crisp` | `2.6f` | `110dp` / `80dp` | `2.4f` | Higher damping and stiffer springs for fast settling |
 | `GalaxyInfinite` | `1.6f` | `INFINITE_RANGE` | `1.5f` | Full-viewport centering and `1/r²` repulsion |
 
-Apply a preset consistently across all three config objects:
+- **Unified runtime control** (`DeponderState` in Compose/SwiftUI, `DeponderController` in Android View, `DeponderRootController` on Web):
+  - **Topology & physics**: `unfold()` (one-shot untangling across cycles/trees/islands; auto-defers if called pre-layout), `updatePhysics(...)`, `submitScale(scale)` (Web: `setScale(scale)`), `submitRubberElasticity(elasticity)`, `setPinned(id, pinned)`
+  - **Imperative nodes & state**: `moveTo(id, x, y)`, `dragBy(id, dx, dy)`, `setPressed(id, pressed)`, `bringToFront(id)`, plus observed/readonly `scale`, `isAwake`, `physics`
+
+<details>
+<summary><b>Physics Configuration (<code>RootPhysics</code>, <code>PlanetPhysics</code>, <code>RubberPhysics</code>)</b></summary>
+
+Apply a preset consistently across Kotlin hosts:
 
 ```kotlin
 val preset = DeponderDefaults.Presets.Balanced
@@ -237,47 +331,32 @@ val planetPhysics = PlanetPhysics.fromPreset(preset, pinned = false)
 val rubberPhysics = RubberPhysics.fromPreset(preset)
 ```
 
-### Configuration Types
-
 - **`RootPhysics`**:
-  - `airDamping` (`1/s`): Newtonian viscous drag controlling velocity decay. Set to `0f` for undamped perpetual motion.
+  - `airDamping` (`1/s`): Newtonian viscous drag controlling velocity decay (`0f` for perpetual motion).
   - `initScale`, `minScale`, `maxScale`: Zoom multiplier bounds (`1.0f`, `0.5f`, `1.5f` by default).
-  - `wallRepulsionDp`: Distance in `dp` from container edges where inward wall forces act. Pass `DeponderDefaults.INFINITE_RANGE` (`-1f`) for full-viewport centering forces; customize per-edge stiffness with `wallElasticityStart/Top/End/Bottom`.
+  - `wallRepulsionDp`: Distance in `dp` from edges where inward wall forces act (`INFINITE_RANGE = -1f` for full-viewport centering); customize per-edge stiffness with `wallElasticityStart/Top/End/Bottom`.
   - Builders: `withAirDamping(...)`, `withScaleBounds(initScale, minScale, maxScale)`, `withWallRepulsionDp(...)`.
 - **`PlanetPhysics`**:
   - `mass` (`2.293f`): Point-mass inertia.
-  - `repulsionRadiusDp` (`80f`): Finite interaction radius in `dp`, or `DeponderDefaults.INFINITE_RANGE` (`-1f`) for an unbounded `1/r²` electrostatic field. Repulsion honors this explicit value directly without implicit degree scaling.
-  - `elasticity` (`1.33f`): Positive values repel nearby planets; negative values attract.
+  - `repulsionRadiusDp` (`80f`): Explicit interaction radius in `dp` (honored directly without degree scaling), or `INFINITE_RANGE` (`-1f`) for unbounded `1/r²` repulsion.
+  - `elasticity` (`1.33f`): Positive values repel neighbors; negative values attract.
   - `pinned` (`false`): Fixes a planet at its current position while still exerting forces on neighbors.
   - Builders: `withMass(...)`, `withRepulsionRadiusDp(...)`, `withElasticity(...)`, `withPinned(...)`.
 - **`RubberPhysics`**:
-  - **Content-adaptive (default)**: `RubberPhysics()` (`DeponderDefaults.AUTO_LENGTH`) expands rest length from the measured label width plus padding:
-    `RubberPhysics.auto(contentPaddingDp = 80f, minLengthDp = 110f, maxLengthDp = DeponderDefaults.INFINITE_RANGE, elasticity = 1.68f)`
+  - **Content-adaptive (default)**: `RubberPhysics()` (`AUTO_LENGTH`) expands rest length from measured label width plus padding: `RubberPhysics.auto(contentPaddingDp = 80f, minLengthDp = 110f, maxLengthDp = DeponderDefaults.INFINITE_RANGE, elasticity = 1.68f)`.
   - **Fixed length**: `RubberPhysics.fixed(naturalLengthDp = 120f, elasticity = 1.68f)` or `RubberPhysics(elasticity = 1.68f, naturalLengthDp = 120f)`.
   - Builders: `withElasticity(...)`, `withNaturalLengthDp(...)`, `withAutoLength(...)`.
 
-## Link Geometry & Custom Links
+</details>
 
-### Center-to-Center Span vs. Endpoint Safe Area
+<details>
+<summary><b>Link Geometry, Wide Cards &amp; <code>DeponderRubberInsets</code> Modes</b></summary>
 
 Deponder separates physical equilibrium in `deponder-core` from endpoint visual trimming in the UI layer:
 
-- **`RubberPhysics` sets center-to-center rest length**: Planets are point masses whose dimensions are independent of spring forces. Both `naturalLengthDp` and `RubberPhysics.auto(...)` constrain the distance between the **centers** of `startId` and `endId`.
-- **`DeponderRubberInsets` trims only the visual span**: During layout projection and rendering, endpoint insets are subtracted along the link axis without changing spring forces or triggering relayout:
-
-  ```text
-  visibleSpanPx = max(0f, centerDistancePx - startInsetPx - endInsetPx)
-  ```
-
-- **Sizing links between wide cards**: When nodes are wide pills or cards rather than small circles, ensure the spring rest length and repulsion range exceed the combined node half-widths:
-
-  ```text
-  naturalLengthDp >= halfWidth(start) + halfWidth(end) + desiredGapDp
-  ```
-
-  Otherwise springs will pull wide cards into overlap or reduce `visibleSpanPx` to `0px`.
-
-### `DeponderRubberInsets` Modes
+- **`RubberPhysics` sets center-to-center rest length**: Planets are point masses whose dimensions are independent of spring forces. Both `naturalLengthDp` and `RubberPhysics.auto(...)` constrain the distance between node **centers**.
+- **`DeponderRubberInsets` trims only the visual span**: Visual endpoint insets are subtracted along the link axis without changing spring forces or triggering relayout (`visibleSpanPx = max(0f, centerDistancePx - startInsetPx - endInsetPx)`).
+- **Sizing links between wide cards**: For wide pills or cards, size rest length and repulsion radius above combined half-widths (`naturalLengthDp >= halfWidth(start) + halfWidth(end) + desiredGapDp`) so springs neither pull cards into overlap nor collapse `visibleSpanPx` to `0px`.
 
 | Preset / Factory | Start → End | Behavior |
 | :--- | :--- | :--- |
@@ -287,40 +366,17 @@ Deponder separates physical equilibrium in `deponder-core` from endpoint visual 
 | `startOnly(gapDp)` | `CONTOUR` → `NONE` | Trims at `startId` contour and anchors to `endId` center |
 | `endOnly(gapDp)` | `NONE` → `CONTOUR` | Anchors to `startId` center and stops arrowheads at `endId` contour |
 
-Use per-side builders (`withStartNone()`, `withEndNone()`, `withStartContour(gapDp)`, `withEndContour(gapDp)`, `withStartFixed(insetDp)`, `withEndFixed(insetDp)`) to mix modes independently.
+Mix sides independently with `withStartNone()`, `withEndNone()`, `withStartContour(gapDp)`, `withEndContour(gapDp)`, `withStartFixed(insetDp)`, and `withEndFixed(insetDp)`.
 
-### Styling Built-in Links
+</details>
 
-- **Arrowheads (`DeponderArrowMode`)**: `NONE`, `END`, `START`, `BOTH`.
-- **Compose (`DeponderRubberStyle`)**: customize `DeponderDefaultRubber` colors, line thickness, arrow size, and label styling via `DeponderRubberStyle.of(lineColor, lineThickness, arrowSize, labelColor, labelTextSize, labelBackgroundColor)`.
-- **SwiftUI (`DeponderRubberStyle`)**: customize `DeponderDefaultRubber` via `DeponderRubberStyle(lineColor:lineThickness:arrowSize:labelColor:labelTextSize:labelBackgroundColor:)`.
-- **Android View (`DeponderRubberView`)**: configure programmatically with `withLabel`, `withArrowMode`, `withInsets`, `withPhysics`, `withLineStyle`, `withLabelStyle`, or in XML with `app:deponderStartId`, `app:deponderEndId`, `app:deponderElasticity`, `app:deponderNaturalLength` (`wrap_content` or dimension), `app:deponderInsets` (`both`, `none`, `start`, `end`, or dimension), `app:deponderInsetGap`, `app:deponderLabel`, `app:deponderArrowMode` (`none`, `end`, `start`, `both`), `app:deponderLineColor`, `app:deponderLineThickness`, `app:deponderArrowSize`, `app:deponderLabelColor`, `app:deponderLabelTextSize`, and `app:deponderLabelBackgroundColor`.
+<details>
+<summary><b>Headless Core — <code>io.github.cinpecan:deponder-core:0.7.1</code> (KMP) &amp; <code>@cinpecan/deponder-core</code> (Web / Node)</b></summary>
 
-### Custom Link Layouts
-
-Combine `deponderRubber` with `deponderStretch` to render any custom Composable, SwiftUI `View`, or Android `View` as a spring link. Placing `deponderStretch` on an inner line view/composable stretches only that child while keeping sibling badges or labels at their unstretched size:
-
-- **Compose**: chain `Modifier.deponderRubber(startId, endId, physics, insets)` on the link container and `Modifier.deponderStretch()` on the line element (or directly on the root link modifier).
-- **SwiftUI**: attach `.deponderRubber(startId:endId:physics:insets:)` to the link container and `.deponderStretch()` to the line child (or directly upstream on a single line view).
-- **Android View**: call `linkContainer.deponderRubber(startId, endId, physics, insets)` and mark the stretching child with `lineView.deponderStretch()` or XML `android:tag="@string/deponder_stretch"`.
-
-## Runtime Control & Headless `SimulationWorld`
-
-### `DeponderState` (Compose / SwiftUI) & `DeponderController` (Android View)
-
-All three hosts expose a unified runtime control surface:
-
-- **Layout & global physics**: `unfold()`, `updatePhysics(newPhysics)`, `submitScale(scale)`, `submitRubberElasticity(elasticity)`, `setPinned(id, pinned)`
-- **Imperative node control**: `moveTo(id, xPx, yPx)`, `dragBy(id, dxPx, dyPx)`, `setPressed(id, pressed)`, `bringToFront(id)`
-- **Observed state**: `scale`, `isAwake`, `physics` (plus `cancel()`, `isCancelled`, and `rootView` on `DeponderController`)
-
-`unfold()` runs a single topological untangling pass across cycles, trees, and disconnected components while respecting pinned or actively dragged nodes, then transitions smoothly into normal spring dynamics. Calling it before the first layout pass defers execution until node positions and viewport bounds are ready.
-
-### Using `deponder-core` Headlessly (`SimulationWorld`)
-
-Use `SimulationWorld` directly on custom canvases, desktop simulations, or non-UI targets:
+**Kotlin Multiplatform (`SimulationWorld`)** — supports **Android**, **iOS**, **macOS (`macosArm64`)**, **Desktop (JVM 17)**, **Web (`wasmJs`)**, and **JS (`browser` / `nodejs`)**:
 
 ```kotlin
+// build.gradle.kts: implementation("io.github.cinpecan:deponder-core:0.7.1")
 val world = SimulationWorld(RootPhysics().toEnvironmentSpec(density))
 world.updateViewport(widthPx, heightPx)
 
@@ -332,13 +388,36 @@ world.syncTopology(
 // Or register incrementally via upsertPlanet / upsertRubber and removePlanet / removeRubber
 
 world.unfold()
-
-// In your render loop (dtSeconds from frame clock):
 val keepStepping = world.step(dtSeconds, scale)
 val body = world.bodies.first()           // x, y, vx, vy, dx, dy
 val pose = world.rubbers.first()          // centerX, centerY, rotationDeg
 val visiblePx = pose.resolvedLength(DeponderRubberInsets.Default, density)
 ```
+
+**Web / TypeScript (`DeponderWorld` + Zero-GC `Float32Array`)** — for `<canvas>`, WebGL, or Node.js simulations:
+
+```ts
+import {
+  DeponderPresets, DeponderWorld, PLANET_SNAPSHOT_STRIDE, RUBBER_SNAPSHOT_STRIDE,
+} from "@cinpecan/deponder-core";
+
+const world = new DeponderWorld(DeponderPresets.balanced, 1.0);
+world.updateViewport(800, 600);
+world.upsertPlanet("a", 380, 300, { pinned: true });
+world.upsertPlanet("b", 420, 300);
+world.upsertRubber("a", "b");
+world.unfold();
+
+const planetBuf = new Float32Array(world.planetCount * PLANET_SNAPSHOT_STRIDE); // stride = 7
+const rubberBuf = new Float32Array(RUBBER_SNAPSHOT_STRIDE);                      // stride = 13
+
+while (world.stepSync(1 / 60)) {
+  const count = world.writePlanetTransforms(planetBuf);
+  world.writeRubberPose("a", "b", rubberBuf, 0);
+}
+```
+
+</details>
 
 ## License
 
