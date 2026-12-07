@@ -1,6 +1,6 @@
 {
   "name": "@cinpecan/deponder-react",
-  "version": "0.7.1",
+  "version": "0.7.2",
   "description": "Thin React bindings for @cinpecan/deponder-dom with zero per-frame React re-renders.",
   "type": "module",
   "main": "./dist/index.js",
@@ -17,7 +17,7 @@
   ],
   "sideEffects": false,
   "dependencies": {
-    "@cinpecan/deponder-dom": "0.7.1"
+    "@cinpecan/deponder-dom": "0.7.2"
   },
   "peerDependencies": {
     "react": ">=18.0.0"

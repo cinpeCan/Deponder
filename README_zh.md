@@ -43,18 +43,18 @@ Deponder 是面向 **Compose Multiplatform**、**Android 原生 View**、**Swift
 ## 分端接入指南
 
 <details>
-<summary><b>Compose Multiplatform 与 Jetpack Compose</b> — <code>io.github.cinpecan:deponder-compose:0.7.1</code>（Android · iOS · Desktop · Web/Wasm）</summary>
+<summary><b>Compose Multiplatform 与 Jetpack Compose</b> — <code>io.github.cinpecan:deponder-compose:0.7.2</code>（Android · iOS · Desktop · Web/Wasm）</summary>
 
 **依赖引入**（仅依赖 `compose-runtime` 与 `compose-ui`，不引入 `compose-foundation` 或 Material）：
 
 ```kotlin
 dependencies {
-    implementation("io.github.cinpecan:deponder-compose:0.7.1")
+    implementation("io.github.cinpecan:deponder-compose:0.7.2")
 }
 
 // Android View + Compose 混合工程可通过 BOM 对齐版本：
 dependencies {
-    implementation(platform("io.github.cinpecan:deponder-bom:0.7.1"))
+    implementation(platform("io.github.cinpecan:deponder-bom:0.7.2"))
     implementation("io.github.cinpecan:deponder")
     implementation("io.github.cinpecan:deponder-compose")
 }
@@ -111,13 +111,13 @@ Box(modifier = Modifier.fillMaxSize().deponderRoot(state)) {
 </details>
 
 <details>
-<summary><b>Android 原生 View</b> — <code>io.github.cinpecan:deponder:0.7.1</code>（Kotlin · XML · Java · <code>minSdk 23</code>）</summary>
+<summary><b>Android 原生 View</b> — <code>io.github.cinpecan:deponder:0.7.2</code>（Kotlin · XML · Java · <code>minSdk 23</code>）</summary>
 
 **依赖引入**（仅依赖 `lifecycle-common`；绑定状态存放在私有资源 tag ID 中，不覆盖 `View.getTag()`、子视图顺序或宿主 `clipChildren`）：
 
 ```kotlin
 dependencies {
-    implementation("io.github.cinpecan:deponder:0.7.1")
+    implementation("io.github.cinpecan:deponder:0.7.2")
 }
 ```
 
@@ -174,7 +174,7 @@ controller.unfold() // 支持在首次布局完成前调用
 <details>
 <summary><b>SwiftUI</b> — SwiftPM <code>Deponder</code> / <code>DeponderCore</code>（原生 iOS 18+ · macOS 15+ · 零 Gradle）</summary>
 
-**依赖引入（Swift Package Manager）** — 基于官方 Kotlin Swift Export（**无需任何 Kotlin / Gradle 工具链或 Objective-C 桥接**）。在 Xcode（**File → Add Package Dependencies…**）或 `Package.swift` 中引入 `https://github.com/cinpeCan/Deponder.git`（`0.7.1`+）：
+**依赖引入（Swift Package Manager）** — 基于官方 Kotlin Swift Export（**无需任何 Kotlin / Gradle 工具链或 Objective-C 桥接**）。在 Xcode（**File → Add Package Dependencies…**）或 `Package.swift` 中引入 `https://github.com/cinpeCan/Deponder.git`（`0.7.2`+）：
 
 | Product | 目标平台与定位 | 系统 / 架构要求 |
 | :--- | :--- | :--- |
@@ -183,7 +183,7 @@ controller.unfold() // 支持在首次布局完成前调用
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/cinpeCan/Deponder.git", from: "0.7.1")
+    .package(url: "https://github.com/cinpeCan/Deponder.git", from: "0.7.2")
 ]
 ```
 
@@ -371,12 +371,12 @@ Deponder 将物理内核的力学平衡与 UI 渲染层的视觉裁剪正交拆�
 </details>
 
 <details>
-<summary><b>无 UI 物理内核 — <code>io.github.cinpecan:deponder-core:0.7.1</code>（KMP）与 <code>@cinpecan/deponder-core</code>（Web / Node）</b></summary>
+<summary><b>无 UI 物理内核 — <code>io.github.cinpecan:deponder-core:0.7.2</code>（KMP）与 <code>@cinpecan/deponder-core</code>（Web / Node）</b></summary>
 
 **Kotlin Multiplatform（`SimulationWorld`）** — 支持 **Android**、**iOS**、**macOS (`macosArm64`)**、**Desktop (JVM 17)**、**Web (`wasmJs`)** 与 **JS (`browser` / `nodejs`)**：
 
 ```kotlin
-// build.gradle.kts: implementation("io.github.cinpecan:deponder-core:0.7.1")
+// build.gradle.kts: implementation("io.github.cinpecan:deponder-core:0.7.2")
 val world = SimulationWorld(RootPhysics().toEnvironmentSpec(density))
 world.updateViewport(widthPx, heightPx)
 

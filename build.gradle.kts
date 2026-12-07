@@ -40,7 +40,7 @@ plugins {
 }
 
 val deponderGroupId = "io.github.cinpecan"
-val deponderVersion = "0.7.1"
+val deponderVersion = "0.7.2"
 
 fun <P : Plugin<*>, S : EnvSpec<*>> Project.disableToolDownloadUrl(
     pluginClass: Class<P>,

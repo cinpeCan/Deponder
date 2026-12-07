@@ -1,6 +1,6 @@
 {
   "name": "@cinpecan/deponder-dom",
-  "version": "0.7.1",
+  "version": "0.7.2",
   "description": "Zero-framework-dependency DOM force-directed physics operators (deponderRoot, deponderPlanet, deponderRubber, deponderStretch, deponderDrag) powered by @cinpecan/deponder-core.",
   "type": "module",
   "main": "./dist/index.js",
@@ -17,7 +17,7 @@
   ],
   "sideEffects": false,
   "dependencies": {
-    "@cinpecan/deponder-core": "0.7.1"
+    "@cinpecan/deponder-core": "0.7.2"
   },
   "scripts": {
     "build": "tsc -p tsconfig.json",

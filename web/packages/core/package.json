@@ -1,6 +1,6 @@
 {
   "name": "@cinpecan/deponder-core",
-  "version": "0.7.1",
+  "version": "0.7.2",
   "description": "Pure Kotlin Multiplatform force-directed graph physics kernel and hybrid quadtree engine for Web/Node ESM.",
   "type": "module",
   "main": "./dist/index.js",

@@ -43,18 +43,18 @@ All hosts share the same five-operator model backed by a single UI-agnostic `dep
 ## Platform Guides
 
 <details>
-<summary><b>Compose Multiplatform &amp; Jetpack Compose</b> — <code>io.github.cinpecan:deponder-compose:0.7.1</code> (Android · iOS · Desktop · Web/Wasm)</summary>
+<summary><b>Compose Multiplatform &amp; Jetpack Compose</b> — <code>io.github.cinpecan:deponder-compose:0.7.2</code> (Android · iOS · Desktop · Web/Wasm)</summary>
 
 **Installation** (`compose-runtime` + `compose-ui` only; zero `compose-foundation` or Material dependencies):
 
 ```kotlin
 dependencies {
-    implementation("io.github.cinpecan:deponder-compose:0.7.1")
+    implementation("io.github.cinpecan:deponder-compose:0.7.2")
 }
 
 // Hybrid Android View + Compose projects can align versions via BOM:
 dependencies {
-    implementation(platform("io.github.cinpecan:deponder-bom:0.7.1"))
+    implementation(platform("io.github.cinpecan:deponder-bom:0.7.2"))
     implementation("io.github.cinpecan:deponder")
     implementation("io.github.cinpecan:deponder-compose")
 }
@@ -111,13 +111,13 @@ Box(modifier = Modifier.fillMaxSize().deponderRoot(state)) {
 </details>
 
 <details>
-<summary><b>Android Native View</b> — <code>io.github.cinpecan:deponder:0.7.1</code> (Kotlin · XML · Java · <code>minSdk 23</code>)</summary>
+<summary><b>Android Native View</b> — <code>io.github.cinpecan:deponder:0.7.2</code> (Kotlin · XML · Java · <code>minSdk 23</code>)</summary>
 
 **Installation** (`lifecycle-common` only; stores bindings in private keyed tag IDs without overwriting `View.getTag()`, reordering children, or modifying `clipChildren`):
 
 ```kotlin
 dependencies {
-    implementation("io.github.cinpecan:deponder:0.7.1")
+    implementation("io.github.cinpecan:deponder:0.7.2")
 }
 ```
 
@@ -174,7 +174,7 @@ controller.unfold() // safe before initial layout completes
 <details>
 <summary><b>SwiftUI</b> — SwiftPM <code>Deponder</code> / <code>DeponderCore</code> (Native iOS 18+ · macOS 15+ · Zero Gradle)</summary>
 
-**Installation (Swift Package Manager)** — powered by official Kotlin Swift Export (**zero Kotlin/Gradle toolchain or Objective-C bridging required**). Add `https://github.com/cinpeCan/Deponder.git` (`0.7.1`+) in Xcode (**File → Add Package Dependencies…**) or `Package.swift`:
+**Installation (Swift Package Manager)** — powered by official Kotlin Swift Export (**zero Kotlin/Gradle toolchain or Objective-C bridging required**). Add `https://github.com/cinpeCan/Deponder.git` (`0.7.2`+) in Xcode (**File → Add Package Dependencies…**) or `Package.swift`:
 
 | Product | Target | Platforms |
 | :--- | :--- | :--- |
@@ -183,7 +183,7 @@ controller.unfold() // safe before initial layout completes
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/cinpeCan/Deponder.git", from: "0.7.1")
+    .package(url: "https://github.com/cinpeCan/Deponder.git", from: "0.7.2")
 ]
 ```
 
@@ -371,12 +371,12 @@ Mix sides independently with `withStartNone()`, `withEndNone()`, `withStartConto
 </details>
 
 <details>
-<summary><b>Headless Core — <code>io.github.cinpecan:deponder-core:0.7.1</code> (KMP) &amp; <code>@cinpecan/deponder-core</code> (Web / Node)</b></summary>
+<summary><b>Headless Core — <code>io.github.cinpecan:deponder-core:0.7.2</code> (KMP) &amp; <code>@cinpecan/deponder-core</code> (Web / Node)</b></summary>
 
 **Kotlin Multiplatform (`SimulationWorld`)** — supports **Android**, **iOS**, **macOS (`macosArm64`)**, **Desktop (JVM 17)**, **Web (`wasmJs`)**, and **JS (`browser` / `nodejs`)**:
 
 ```kotlin
-// build.gradle.kts: implementation("io.github.cinpecan:deponder-core:0.7.1")
+// build.gradle.kts: implementation("io.github.cinpecan:deponder-core:0.7.2")
 val world = SimulationWorld(RootPhysics().toEnvironmentSpec(density))
 world.updateViewport(widthPx, heightPx)
 
