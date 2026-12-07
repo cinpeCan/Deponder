@@ -18,8 +18,8 @@ private let bridgeBinaryTarget: Target = useLocalBinary
     )
     : .binaryTarget(
         name: "DeponderCoreBridge",
-        url: "https://github.com/cinpeCan/Deponder/releases/download/v0.7.1/DeponderCoreBridge.xcframework.zip",
-        checksum: "ad399dc20021792f2736cc6be64ce5b5708e83fd4e1617101bd24eec919a3d57"
+        url: "https://github.com/cinpeCan/Deponder/releases/download/v0.7.2/DeponderCoreBridge.xcframework.zip",
+        checksum: "11e410ce846ec19683ac4f2cdbd27eb655bedff23e99551a78385d295b0dba4a"
     )
 
 let package = Package(
