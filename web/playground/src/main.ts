@@ -848,6 +848,7 @@ if (typeof ResizeObserver !== "undefined") {
     }
 
     for (const node of activeNodes.values()) {
+      if (activeController.world.getPlanetState(node.id)?.isPressed) continue;
       activeController.dragBy(node.id, dx, dy);
     }
     xray.render();
