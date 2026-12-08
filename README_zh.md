@@ -1,14 +1,15 @@
 # Deponder
 
-[![Live Playground](https://img.shields.io/badge/Playground-Live_Demo-38bdf8?style=flat&logo=googlechrome&logoColor=white)](https://cinpecan.github.io/Deponder/)
-[![Maven Central](https://img.shields.io/maven-central/v/io.github.cinpecan/deponder.svg?label=Maven%20Central)](https://search.maven.org/search?q=g:%22io.github.cinpecan%22%20AND%20a:%22deponder%22)
-[![CI](https://github.com/cinpeCan/Deponder/actions/workflows/ci.yml/badge.svg)](https://github.com/cinpeCan/Deponder/actions/workflows/ci.yml)
+[![Live Playground](https://img.shields.io/badge/Playground-Live_Demo-38bdf8?style=flat)](https://cinpecan.github.io/Deponder/)
+[![Maven Central](https://img.shields.io/maven-central/v/io.github.cinpecan/deponder?style=flat&label=Maven%20Central)](https://central.sonatype.com/artifact/io.github.cinpecan/deponder)
+[![npm](https://img.shields.io/npm/v/@cinpecan/deponder-dom?style=flat&label=npm)](https://www.npmjs.com/search?q=%40cinpecan%2Fdeponder)
+[![SwiftPM](https://img.shields.io/badge/SwiftPM-iOS_18%2B_%7C_macOS_15%2B-F05138?style=flat)](Package.swift)
+[![CI](https://img.shields.io/github/actions/workflow/status/cinpeCan/Deponder/ci.yml?style=flat&label=CI)](https://github.com/cinpeCan/Deponder/actions/workflows/ci.yml)
+[![License](https://img.shields.io/badge/License-Apache--2.0-blue?style=flat)](LICENSE)
 
-<p align="start">
-  <a href="README.md"><b>English</b></a>
-</p>
+**[English](README.md)**
 
-Deponder 是面向 **Compose Multiplatform**、**Android 原生 View**、**SwiftUI** 与 **纯网页端** 的非侵入式力导向物理交互库。无需额外包裹容器或每帧重排视图树，直接通过修饰符与扩展为现有组件附加质点排斥、弹簧牵引与点击安全的物理拖拽。
+Deponder 是面向 **Compose Multiplatform**、**Android View**、**SwiftUI** 与 **纯网页端** 的非侵入式力导向物理交互库。直接为标准 UI 组件附加质点排斥、弹簧牵引与点击安全的物理拖拽 — 仅更新渲染变换层，零包裹容器、零每帧重排。
 
 <p align="center">
   <a href="https://cinpecan.github.io/Deponder/">
@@ -17,48 +18,74 @@ Deponder 是面向 **Compose Multiplatform**、**Android 原生 View**、**Swift
 </p>
 
 <p align="center">
-  <a href="https://cinpecan.github.io/Deponder/"><b>▶ 在线体验交互 Playground &amp; 四端物理调参器</b></a>
+  <a href="https://cinpecan.github.io/Deponder/"><b>▶ 在线体验交互 Playground &amp; 实时物理调参器（Web / 桌面端）</b></a>
 </p>
+
+## 为什么选择 Deponder 与平台支持矩阵
+
+- **聚焦交互式图谱与看板**：适用于关系图谱、知识图谱、标签星云、依赖与架构拓扑图，以及带物理反馈的交互式卡片看板。
+- **真正的原生 UI 组件（非 Canvas/SVG）**：与 D3-force、Cytoscape 或 React Flow 等重型画布不同，节点保持为标准的 Compose、Android View、SwiftUI 或 HTML/React 组件 — 原生保留无障碍支持、按钮与输入框、水波纹、深色模式以及原生/CSS 动画。
+- **有界自组织物理舞台**：Deponder 专注于有界容器内的力导向物理排布（通过 `submitScale` / `setScale` 调节物理尺度），而非接管无限画布相机；需要无限画布时，可直接嵌套在外部平移/缩放容器内组合使用。
+- **混合四叉树扩展能力**：`deponder-core` 在节点达到 64+ 时自动切换至 Barnes-Hut 四叉树近似、256+ 时启用并行分块计算，且运动静止后自动进入 0% CPU 休眠。
+
+| 平台 | 产物 / 包名 | 支持目标与环境要求 | UI 运行时 |
+| :--- | :--- | :--- | :--- |
+| **Compose Multiplatform** | `io.github.cinpecan:deponder-compose:0.7.2` | Android（`minSdk 23`，JVM 17）· iOS（`arm64` / `simArm64`）· Desktop JVM 17（Win/Mac/Linux）· Web（`wasmJs` 浏览器） | `compose-runtime` + `compose-ui` |
+| **Android View** | `io.github.cinpecan:deponder:0.7.2` | Android（`minSdk 23`，Kotlin · XML · Java） | `deponder-core` + `lifecycle-common`（零 `appcompat`/Material） |
+| **SwiftUI** | SwiftPM `Deponder` / `DeponderCore`（`0.7.2`） | iOS 18+ · macOS 15+（`arm64`），Swift 6 / Xcode 16+ | 原生 SwiftUI + Swift Export（零 Gradle） |
+| **纯网页端** | `@cinpecan/deponder-{react,dom,core}`（`0.7.2`） | 浏览器 · Electron · Tauri · Node.js（React 包需 `react >= 18`） | 同步 ESM + `.d.ts`（零 WASM / `COOP/COEP`） |
+| **无 UI 物理内核** | `io.github.cinpecan:deponder-core:0.7.2` / `@cinpecan/deponder-core` | Android · iOS · macOS（`arm64`）· JVM 17 · `wasmJs` · JS（`browser` / `nodejs`） | 无 UI 依赖的 `SimulationWorld` / `DeponderWorld` |
 
 ## 架构与五大算子
 
 <p align="center">
-  <img src="docs/assets/deponder-architecture.svg" width="880" alt="Deponder 架构示意图" />
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/deponder-architecture-dark.svg" />
+    <source media="(prefers-color-scheme: light)" srcset="docs/assets/deponder-architecture.svg" />
+    <img src="docs/assets/deponder-architecture.svg" width="880" alt="Deponder 架构示意图" />
+  </picture>
 </p>
 
-所有宿主端均基于同一套无 UI 依赖的 `deponder-core` 物理内核，共享一致的 5 算子模型：
+所有宿主端均基于同一套无 UI 依赖的 `deponder-core` 物理内核，共享一致的五大算子模型：
 
 | 算子 | 挂载目标 | 作用 |
 | :--- | :--- | :--- |
 | `deponderRoot` | 根容器（`Box` / `ViewGroup` / `ZStack` / `HTMLElement`） | 建立仿真坐标系并驱动帧循环 |
 | `deponderPlanet` | 节点组件 | 注册具备质量、斥力半径与固定状态的质点 |
-| `deponderRubber` | 连线组件 | 连接两端节点 ID，建立弹簧力与端点安全区裁剪 |
+| `deponderRubber` | 连线组件 | 连接两端节点 ID 的胡克弹簧连线，支持端点安全区（Insets）裁剪 |
 | `deponderStretch` | 连线或内部线条子元素 | 使自定义连线或内部线条随间距拉伸 |
 | `deponderDrag` | 节点本体或拖拽手柄 | 启用物理拖拽，并通过 `touchSlop` 保留点击事件 |
 
-- **零包裹容器、零每帧重排**：位移与缩放完全在渲染变换层（`GraphicsLayer` / `RenderNode` / SwiftUI `offset` / CSS 独立 `translate`）更新，不破坏原有动画与样式。
-- **手势与点击共存**：`deponderDrag` 在位移超过 `touchSlop` 后才接管指针，完整保留 `.clickable {}`、`OnClickListener`、SwiftUI `Button` 与卡片内部 `<button>` 点击。
-- **1/120s 子步积分与静止休眠**：在 60Hz–240Hz 屏幕上保持一致手感；节点静止后自动挂起帧循环（`isAwake == false`，0% CPU），状态变更或触摸时即时唤醒。
+- **零包裹容器、零每帧重排**：位移与缩放完全在渲染变换层（`GraphicsLayer` / `RenderNode` / SwiftUI `offset` / CSS 独立 `translate`）更新，不破坏原有动画与悬停变换。
+- **手势与点击共存**：`deponderDrag` 在位移超过 `touchSlop` 后才接管指针，完整保留 `.clickable {}`、`OnClickListener`、SwiftUI `Button` / `.onTapGesture` 与卡片内部 `<button>` / `<a>` 点击。
+- **1/120s 子步积分与静止休眠**：在 60Hz–240Hz 屏幕上保持一致手感；节点静止后自动挂起帧循环（`isAwake == false`，0% CPU），状态变更或指针交互时即时唤醒。
 
 ## 分端接入指南
 
-<details>
+<details open>
 <summary><b>Compose Multiplatform 与 Jetpack Compose</b> — <code>io.github.cinpecan:deponder-compose:0.7.2</code>（Android · iOS · Desktop · Web/Wasm）</summary>
 
-**依赖引入**（仅依赖 `compose-runtime` 与 `compose-ui`，不引入 `compose-foundation` 或 Material）：
+**依赖引入**（Compose 侧仅依赖 `compose-runtime` 与 `compose-ui`，不引入 `compose-foundation` 或 Material；Android/Desktop 需 JVM 17）：
 
 ```kotlin
-dependencies {
-    implementation("io.github.cinpecan:deponder-compose:0.7.2")
+// KMP 共享模块（Android、iOS arm64/simArm64、Desktop Win/Mac/Linux、wasmJs 浏览器）
+kotlin {
+    sourceSets {
+        commonMain.dependencies {
+            implementation("io.github.cinpecan:deponder-compose:0.7.2")
+        }
+    }
 }
 
-// Android View + Compose 混合工程可通过 BOM 对齐版本：
+// 单端 Android/Desktop 或 Android View + Compose 混合工程可通过 BOM 对齐版本：
 dependencies {
     implementation(platform("io.github.cinpecan:deponder-bom:0.7.2"))
-    implementation("io.github.cinpecan:deponder")
+    implementation("io.github.cinpecan:deponder")         // 可选：Android View
     implementation("io.github.cinpecan:deponder-compose")
 }
 ```
+
+> 支持目标：`android`（`minSdk 23`，JVM 17）、`desktop` JVM 17（Windows / macOS / Linux）、`iosArm64`、`iosSimulatorArm64`（不含 `iosX64`）与 `wasmJs`（`browser`）。
 
 **快速上手**（将 `Modifier.deponderRoot` 挂载在 `Box` 等无强排布约束的容器上）：
 
@@ -111,9 +138,9 @@ Box(modifier = Modifier.fillMaxSize().deponderRoot(state)) {
 </details>
 
 <details>
-<summary><b>Android 原生 View</b> — <code>io.github.cinpecan:deponder:0.7.2</code>（Kotlin · XML · Java · <code>minSdk 23</code>）</summary>
+<summary><b>Android View</b> — <code>io.github.cinpecan:deponder:0.7.2</code>（Kotlin · XML · Java · <code>minSdk 23</code>）</summary>
 
-**依赖引入**（仅依赖 `lifecycle-common`；绑定状态存放在私有资源 tag ID 中，不覆盖 `View.getTag()`、子视图顺序或宿主 `clipChildren`）：
+**依赖引入**（对外 `api` 仅暴露 `deponder-core` 与 `lifecycle-common` — 零 `appcompat` 与 Material 传递依赖；运行时使用 `lifecycle-runtime-ktx` 与协程；绑定状态存放在私有资源 tag ID 中，不覆盖 `View.getTag()`，也不改动子视图顺序或宿主 `clipChildren`）：
 
 ```kotlin
 dependencies {
@@ -121,16 +148,17 @@ dependencies {
 }
 ```
 
-**快速上手（Kotlin）**（`deponderPlanet` 与 `deponderRubber` 必须是 `deponderRoot` 容器的**直接子 View**）：
+**快速上手（Kotlin）**（推荐使用无强排布约束的 `FrameLayout`，并为节点子 View 设置 `android:layout_gravity="center"` 以免初始堆叠在 `(0, 0)`；`deponderPlanet` 与 `deponderRubber` 必须是 `deponderRoot` `ViewGroup` 的**直接子 View**）：
 
 ```kotlin
+// 在 Fragment 中请传入 `lifecycleOwner = viewLifecycleOwner`（不要传 `this`）。
 val controller = rootFrameLayout.deponderRoot(
     lifecycleOwner = this,
     physics = RootPhysics.fromPreset(DeponderDefaults.Presets.Balanced),
 )
 
 val rubberView = DeponderRubberView(this)
-    .withLabel("依赖")
+    .withLabel("depends on")
     .withArrowMode(DeponderArrowMode.END)
 rootFrameLayout.addView(rubberView)
 rubberView.deponderRubber("core", "ui")
@@ -149,15 +177,23 @@ controller.unfold() // 支持在首次布局完成前调用
 **XML 声明与属性列表**（同时指定起止节点 ID 时会在附加到窗口时自动绑定）：
 
 ```xml
-<com.cinpe.deponder.DeponderRubberView
-    android:layout_width="wrap_content"
-    android:layout_height="wrap_content"
-    app:deponderStartId="core"
-    app:deponderEndId="ui"
-    app:deponderLabel="依赖"
-    app:deponderArrowMode="end"
-    app:deponderNaturalLength="wrap_content"
-    app:deponderInsets="both" />
+<FrameLayout
+    android:id="@+id/rootFrameLayout"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <com.cinpe.deponder.DeponderRubberView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        app:deponderStartId="core"
+        app:deponderEndId="ui"
+        app:deponderLabel="depends on"
+        app:deponderArrowMode="end"
+        app:deponderNaturalLength="wrap_content"
+        app:deponderInsets="both" />
+
+    <!-- 在此放置节点子 View，并建议设置 android:layout_gravity="center" -->
+</FrameLayout>
 ```
 
 - **拓扑与物理**：`app:deponderStartId`、`app:deponderEndId`、`app:deponderElasticity`、`app:deponderNaturalLength`（`wrap_content` 或具体尺寸）、`app:deponderInsets`（`both` / `none` / `start` / `end` 或具体尺寸）、`app:deponderInsetGap`
@@ -174,20 +210,28 @@ controller.unfold() // 支持在首次布局完成前调用
 <details>
 <summary><b>SwiftUI</b> — SwiftPM <code>Deponder</code> / <code>DeponderCore</code>（原生 iOS 18+ · macOS 15+ · 零 Gradle）</summary>
 
-**依赖引入（Swift Package Manager）** — 基于官方 Kotlin Swift Export（**无需任何 Kotlin / Gradle 工具链或 Objective-C 桥接**）。在 Xcode（**File → Add Package Dependencies…**）或 `Package.swift` 中引入 `https://github.com/cinpeCan/Deponder.git`（`0.7.2`+）：
+**依赖引入（Swift Package Manager）** — 基于官方 Kotlin Swift Export（**无需任何 Kotlin / Gradle 工具链或 Objective-C 桥接**）。需要 **Swift 6 / Xcode 16+** 与 Apple Silicon（仅 `arm64`，不含 Intel macOS）。在 Xcode（**File → Add Package Dependencies…**）或 `Package.swift` 中引入 `https://github.com/cinpeCan/Deponder.git`（`0.7.2`+）：
 
-| Product | 目标平台与定位 | 系统 / 架构要求 |
+| Product | 定位 | 支持平台 |
 | :--- | :--- | :--- |
 | `Deponder` | 原生 SwiftUI 五大算子与 `DeponderDefaultRubber`（自动导出 `DeponderCore`） | iOS 18+、macOS 15+（`arm64`） |
 | `DeponderCore` | 官方 Kotlin Swift Export 导出的无 UI 物理内核（`SimulationWorld`、配置与预设） | iOS 18+、macOS 15+（`arm64`） |
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/cinpeCan/Deponder.git", from: "0.7.2")
+    .package(url: "https://github.com/cinpeCan/Deponder.git", from: "0.7.2"),
+],
+targets: [
+    .target(
+        name: "YourApp",
+        dependencies: [
+            .product(name: "Deponder", package: "Deponder"),
+        ]
+    ),
 ]
 ```
 
-**快速上手**（将 `.deponderRoot(state)` 挂载在 `ZStack` 等容器上）：
+**快速上手**（将 `.deponderRoot(state)` 挂载在 `ZStack` 等无强排布约束的容器上）：
 
 ```swift
 import Deponder
@@ -228,44 +272,66 @@ struct KnowledgeGraphView: View {
 
 **层级约定与自定义样式**
 
-- **层级与手势**：`.deponderPlanet` 与 `.deponderRubber` / `DeponderDefaultRubber` 可位于任意静态嵌套深度；`.deponderDrag()` 同时支持挂在节点外侧或内部拖拽手柄，底层由 `CADisplayLink` / `CVDisplayLink` 驱动并在静止后自动休眠。
-- **样式与自定义连线**：通过 `DeponderRubberStyle(lineColor:lineThickness:arrowSize:labelColor:labelTextSize:labelBackgroundColor:)` 定制样式，或在容器挂 `.deponderRubber(startId:endId:physics:insets:)` 并为内部线条挂 `.deponderStretch()`。
+- **层级与手势**：`.deponderPlanet` 与 `.deponderRubber` / `DeponderDefaultRubber` 可位于任意静态嵌套深度；`.deponderDrag()` 同时支持挂在 `.deponderPlanet(...)` 外侧或内部拖拽手柄子视图上，底层在 iOS 与 macOS 15+ 上均由 `CADisplayLink` 驱动（并配有 `ContinuousClock` 回退）。
+- **样式与自定义连线**：通过 `DeponderRubberStyle(lineColor:lineThickness:arrowSize:labelColor:labelTextSize:labelBackgroundColor:)` 定制 `DeponderDefaultRubber` 样式，或在容器挂 `.deponderRubber(startId:endId:physics:insets:)` 并为内部线条挂 `.deponderStretch()`。
 
 </details>
 
 <details>
-<summary><b>纯网页端</b> — <code>@cinpecan/deponder-dom</code> / <code>deponder-react</code> / <code>deponder-core</code>（HTML · DOM · React · 零 Kotlin）</summary>
+<summary><b>纯网页端</b> — <code>@cinpecan/deponder-dom</code> / <code>deponder-react</code> / <code>deponder-core</code>（浏览器 · Electron · Tauri · React · 零 Kotlin）</summary>
 
-基于 Kotlin/JS (IR) 编译（已通过 DCE **100% 裁空 `kotlinx-coroutines-core`**）的标准同步 ESM + `.d.ts` 包 —— **无需加载 `.wasm`、无需 `await init()`、无需配置 `COOP/COEP` 响应头**：
+基于 Kotlin/JS (IR) 编译（已通过 DCE **100% 剔除 `kotlinx-coroutines-core`**）的标准同步 ESM + `.d.ts` 包 — **无需加载 `.wasm`、无需 `await init()`、无需配置 `COOP/COEP` 响应头**，开箱兼容浏览器、**Electron** 与 **Tauri** WebView：
 
-| 包名 | 定位 | 压缩后体积 (Gzip) |
+| 包名 | 定位 | 体积 / 依赖 |
 | :--- | :--- | ---: |
-| `@cinpecan/deponder-core` | 纯同步 KMP JS(IR) 物理内核、预设、`DeponderWorld` 与 `Float32Array` 快照 | **36.3 KB**（Brotli 31.4 KB） |
-| `@cinpecan/deponder-dom` | 零框架依赖 DOM 五算子、Pointer Events 拖拽、`createDefaultRubber` 与 Web Components | **45.6 KB**（Brotli 39.8 KB） |
+| `@cinpecan/deponder-core` | 纯同步 KMP JS(IR) 物理内核、预设、`DeponderWorld` 与 `Float32Array` 快照 | **36.3 KB** gzip（Brotli 31.4 KB） |
+| `@cinpecan/deponder-dom` | 零框架依赖 DOM 五大算子、Pointer Events 拖拽、`createDefaultRubber` 与 Web Components | **46.4 KB** gzip（Brotli 40.5 KB） |
 | `@cinpecan/deponder-react` | 薄 React Hooks 与 `<DeponderRoot>` / `<DeponderDefaultRubber>`（每帧 0 re-render） | Peer: `react >= 18` |
 
-仓库内本地构建导出桥接产物与 TS 包（或先在[在线 Playground](https://cinpecan.github.io/Deponder/) 零安装体验）：`./gradlew :deponder-web-core:assembleDeponderWebCorePackage && npm --prefix web install && npm --prefix web run build`
+**依赖引入**（或先在[在线 Playground](https://cinpecan.github.io/Deponder/) 零安装体验）：
+
+```bash
+npm install @cinpecan/deponder-react   # React（自动包含 dom 与 core）
+# 或按需安装：
+npm install @cinpecan/deponder-dom     # 原生 DOM / Web Components（自动包含 core）
+npm install @cinpecan/deponder-core    # 仅物理内核（Canvas / WebGL / Node）
+```
 
 **快速上手（React — 每帧重渲染次数为 0）**
 
 ```tsx
-import { useEffect, useRef } from "react";
+import { useCallback, useRef } from "react";
 import {
-  DeponderDefaultRubber, DeponderRoot, type DeponderRootController,
-  useDeponderDrag, useDeponderPlanet, useMergedRefs,
+  DeponderDefaultRubber,
+  DeponderRoot,
+  type DeponderRootController,
+  useDeponderDrag,
+  useDeponderPlanet,
+  useMergedRefs,
 } from "@cinpecan/deponder-react";
 
 function PlanetCard({ id, pinned = false, label }: { id: string; pinned?: boolean; label: string }) {
-  const ref = useMergedRefs(useDeponderPlanet<HTMLDivElement>(id, { pinned }), useDeponderDrag<HTMLDivElement>());
-  return <div ref={ref} className="absolute left-1/2 top-1/2 hover:scale-105 transition-transform">{label}</div>;
+  const ref = useMergedRefs(
+    useDeponderPlanet<HTMLDivElement>(id, { pinned }),
+    useDeponderDrag<HTMLDivElement>(),
+  );
+  // 原有 CSS 或 Tailwind 悬停变换（如 hover:scale-105）均不受影响。
+  return (
+    <div ref={ref} style={{ position: "absolute", left: "50%", top: "50%" }}>
+      {label}
+    </div>
+  );
 }
 
 export function KnowledgeGraph() {
   const ctrlRef = useRef<DeponderRootController | null>(null);
-  useEffect(() => { ctrlRef.current?.unfold(); }, []);
+  const handleController = useCallback((ctrl: DeponderRootController | null) => {
+    ctrlRef.current = ctrl;
+    ctrl?.unfold();
+  }, []);
 
   return (
-    <DeponderRoot controllerRef={ctrlRef} physics="balanced" style={{ width: "100%", height: 520 }}>
+    <DeponderRoot controllerRef={handleController} physics="balanced" style={{ width: "100%", height: 520 }}>
       <DeponderDefaultRubber startId="core" endId="ui" label="drives" arrowMode="end" />
       <PlanetCard id="core" pinned label="Core" />
       <PlanetCard id="ui" label="UI" />
@@ -274,12 +340,42 @@ export function KnowledgeGraph() {
 }
 ```
 
-**快速上手（零构建 HTML Web Components 与命令式 Vanilla DOM）**
+**快速上手（命令式 Vanilla DOM）**
+
+```ts
+import { DeponderPresets, deponderRoot } from "@cinpecan/deponder-dom";
+
+// 请确保 containerEl 设置了 `position: relative` 与明确高度（例如 520px）。
+const root = deponderRoot(containerEl, { physics: DeponderPresets.balanced });
+root.defaultRubber({ startId: "core", endId: "dom", label: "drives", arrowMode: "end" });
+root.planet(coreEl, { id: "core", physics: { pinned: true } });
+root.planet(domEl, { id: "dom" });
+root.drag(domEl);
+root.unfold();
+// 卸载时调用 `root.destroy()` 释放监听与帧循环。
+```
+
+**快速上手（零构建 HTML Web Components）**
+
+使用 `./node_modules/...` 时请通过本地 HTTP 服务打开（如 `npx serve`），或将 `importmap` 指向 CDN ESM（如 `https://esm.sh/@cinpecan/deponder-dom`）实现纯零安装 HTML：
 
 ```html
-<style>[data-deponder-planet] { position: absolute; left: 50%; top: 50%; padding: 8px 14px; border-radius: 10px; }</style>
+<style>
+  [data-deponder-planet] {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    padding: 8px 14px;
+    border-radius: 10px;
+  }
+</style>
 <script type="importmap">
-{ "imports": { "@cinpecan/deponder-core": "./node_modules/@cinpecan/deponder-core/dist/index.js", "@cinpecan/deponder-dom": "./node_modules/@cinpecan/deponder-dom/dist/index.js" } }
+{
+  "imports": {
+    "@cinpecan/deponder-core": "./node_modules/@cinpecan/deponder-core/dist/index.js",
+    "@cinpecan/deponder-dom": "./node_modules/@cinpecan/deponder-dom/dist/index.js"
+  }
+}
 </script>
 
 <deponder-root id="graph" preset="balanced" style="height: 520px;">
@@ -295,15 +391,30 @@ export function KnowledgeGraph() {
 </script>
 ```
 
-命令式 Vanilla DOM 在 `deponderRoot(containerEl, { physics: DeponderPresets.balanced })` 上提供完全对称的 API：`root.defaultRubber(...)`、`root.planet(...)`、`root.drag(...)`、`root.rubber(...)`、`root.stretch(...)`、`root.unfold()` 与 `root.destroy()`。
+**声明式属性、样式与 Web 工程保证**
 
-**声明式属性、自定义连线与 Web 工程保证**
-
-- **声明式属性**：`<deponder-root>`（`preset`、`scale`）；`<deponder-rubber>`（`from`、`to`、`label`、`arrow`、`insets`、`natural-length`、`elasticity`、`line-color`、`label-color`）；节点（`data-deponder-planet`、`data-deponder-pinned`、`data-deponder-mass`、`data-deponder-repulsion`、`data-deponder-elasticity`）；拖拽（`data-deponder-drag`、`data-deponder-touch-slop`）；自定义连线（`data-deponder-rubber="a:b"` 或 `data-deponder-start`/`data-deponder-end`、`data-deponder-insets`、`data-deponder-natural-length`、`data-deponder-stretch`）。
-- **样式与自定义连线**：向 `defaultRubber` / `<DeponderDefaultRubber />` 传入 `style={{ lineColor, lineThickness, arrowSize, labelColor, labelTextSize, labelBackgroundColor }}`，或配合 `root.rubber`/`useDeponderRubber` 与 `root.stretch`/`useDeponderStretch`。
-- **Web 工程保证**：仅修改 CSS 独立属性 `style.translate` / `scale` / `rotate`（`px == dp`，`density = 1.0`），绝不覆盖 `el.style.transform`；根容器自动设置 `isolation: isolate` 保证连线层序；指针位移越过 `touchSlop` 后才 `setPointerCapture` 保护内部 `<button>`/`<a>` 点击；`DeponderRootController` 额外提供 `setScale(scale)`、`syncLayout()`、`stepFrame(dtSeconds)` 与 `destroy()`。
+- **HTML 声明式属性**：
+  - `<deponder-root>`：`preset`、`scale`
+  - `<deponder-rubber>`：`from`、`to`、`label`、`arrow`、`insets`、`natural-length`、`elasticity`、`line-color`、`label-color`
+  - 节点：`data-deponder-planet`、`data-deponder-pinned`、`data-deponder-mass`、`data-deponder-repulsion`、`data-deponder-elasticity`
+  - 拖拽：`data-deponder-drag`、`data-deponder-touch-slop`
+  - 自定义连线：`data-deponder-rubber="a:b"`（或 `data-deponder-start` / `data-deponder-end`）、`data-deponder-insets`、`data-deponder-natural-length`、`data-deponder-stretch`
+- **样式与自定义连线**：向 `defaultRubber` / `<DeponderDefaultRubber />` 传入 `style={{ lineColor, lineThickness, arrowSize, labelColor, labelTextSize, labelBackgroundColor }}`，或配合 `root.rubber` / `useDeponderRubber` 与 `root.stretch` / `useDeponderStretch`。
+- **Web 工程保证**：
+  - **无损渲染变换**：仅修改 CSS 独立属性 `style.translate` / `scale` / `rotate`（`px == dp`，`density = 1.0`），绝不覆盖 `el.style.transform`。
+  - **层叠上下文隔离**：自动在根容器设置 `isolation: isolate`，确保 `z-index: -1` 的连线始终稳定浮于实色背景之上。
+  - **点击安全的指针捕获**：指针位移越过 `touchSlop` 后才调用 `setPointerCapture`，保护嵌套 `<button>` / `<a>` 点击不丢失。
+  - **控制器接口**：`DeponderRootController` 提供 `setScale(scale)`、`syncLayout()`、`stepFrame(dtSeconds)` 与 `destroy()`。
 
 </details>
+
+## 常见避坑与画布组合建议
+
+- **禁止挂载在强排布约束容器上**：`deponderRoot` 仅支持允许自由叠放的容器（`Box`、`FrameLayout`、`ZStack` 或设置了 `position: relative` 的 `<div>`）。强排布或虚拟化容器（`LinearLayout`、`RecyclerView`、`Row`/`Column`、`Lazy*`、`ScrollView`）、嵌套节点，或重复的 `planetId` / `EdgeKey(a, b)` 会与物理冲突或快速失败抛出 `IllegalStateException`。
+- **Web 容器高度与 `position: relative`**：由于节点采用 `position: absolute`，根容器必须具备明确高度（如 `height: 520px`、`100vh` 或有高度约束的 flex 父容器），否则容器高度会塌陷为 `0px`。命令式 `deponderRoot(containerEl)` 会设置 `isolation: isolate`，但**不会**自动设置 `position: relative` — 请手动为 `containerEl` 添加（`<DeponderRoot>` 与 `<deponder-root>` 已自动处理）。
+- **Android Fragment 生命周期**：在 `Fragment` 中调用 `deponderRoot(...)` 时，务必传入 `lifecycleOwner = viewLifecycleOwner`（而非 `this`），避免视图销毁后泄漏。
+- **宽卡片长度预算与箭头折叠**：弹簧控制的是两端节点中心距，而安全区仅做视觉裁切；宽卡片或胶囊节点请确保 `naturalLengthDp >= halfWidth(start) + halfWidth(end) + desiredGapDp`（详见下方「连线几何、宽卡片长度预算与 `DeponderRubberInsets`」）。
+- **与外部平移/缩放画布组合**：`submitScale` / `setScale` 调节有界舞台内的物理尺度；如需无限画布的平移与缩放，可将 `deponderRoot` 容器直接包裹在外部平移/缩放手势视口中。
 
 ## 物理参数、安全区与运行时控制
 
@@ -316,8 +427,8 @@ export function KnowledgeGraph() {
 | `GalaxyInfinite` | `1.6f` | `INFINITE_RANGE` | `1.5f` | 全视口居中边界力与全局 `1/r²` 斥力 |
 
 - **统一运行时控制**（Compose / SwiftUI `DeponderState`、Android View `DeponderController`、Web DOM `DeponderRootController`）：
-  - **拓扑与全局物理**：`unfold()`（一次性稀疏拓扑理顺，支持含环图/树/孤岛并在首帧布局前自动延迟执行）、`updatePhysics(...)`、`submitScale(scale)`（Web 端为 `setScale(scale)`）、`submitRubberElasticity(elasticity)`、`setPinned(id, pinned)`
-  - **命令式节点与状态**：`moveTo(id, x, y)`、`dragBy(id, dx, dy)`、`setPressed(id, pressed)`、`bringToFront(id)`，以及 `scale`、`isAwake`、`physics`
+  - **拓扑与全局物理**：`unfold()`（一次性拓扑理顺，支持含环图/树/孤岛并在首帧布局前自动延迟执行）、`updatePhysics(...)`、`submitScale(scale)`（Web 端为 `setScale(scale)`）、`submitRubberElasticity(elasticity)`、`setPinned(id, pinned)`
+  - **命令式节点与状态**：`moveTo(id, x, y)`、`dragBy(id, dx, dy)`（坐标使用宿主容器单位：Compose、Android View 与 Web 为 `px`，SwiftUI 为 `pt`；物理配置参数统一使用 `dp`）、`setPressed(id, pressed)`、`bringToFront(id)`，以及可观测 / 只读的 `scale`、`isAwake`、`physics`
 
 <details>
 <summary><b>物理参数配置（<code>RootPhysics</code>、<code>PlanetPhysics</code>、<code>RubberPhysics</code>）</b></summary>
@@ -331,10 +442,14 @@ val planetPhysics = PlanetPhysics.fromPreset(preset, pinned = false)
 val rubberPhysics = RubberPhysics.fromPreset(preset)
 ```
 
+> **SwiftUI 与 Web 端对应写法**：
+> - **SwiftUI**：使用 `.balanced` / `.crisp` / `.galaxyInfinite`，或工厂方法 `RootPhysics.make(airDamping:wallRepulsionDp:)`、`PlanetPhysics.make(mass:repulsionRadiusDp:elasticity:pinned:)`、`RubberPhysics.auto(...)` / `.fixed(...)`。
+> - **Web（TS/JS）**：直接传入 `"balanced"` / `DeponderPresets.balanced`，或普通对象 `{ airDamping, wallRepulsionDp }`、`{ mass, repulsionRadiusDp, elasticity, pinned }`、`{ elasticity, naturalLengthDp }`。
+
 - **`RootPhysics`**：
-  - `airDamping`（`1/s`）：牛顿粘滞空气阻力系数，控制速度衰减快慢（`0f` 时无阻尼持续运动）。
+  - `airDamping`（`1.45f`，`1/s`）：牛顿粘滞空气阻力系数，控制速度衰减快慢（`0f` 时无阻尼持续运动）。
   - `initScale`、`minScale`、`maxScale`：全局缩放倍率及边界约束（默认 `1.0f` / `0.5f` / `1.5f`）。
-  - `wallRepulsionDp`：容器边缘内推缓冲区宽度（`dp`，设为 `INFINITE_RANGE = -1f` 可启用全视口居中力）；四边刚度可通过 `wallElasticityStart/Top/End/Bottom` 分别调节。
+  - `wallRepulsionDp`（`110f`）：容器边缘内推缓冲区宽度（`dp`，设为 `INFINITE_RANGE = -1f` 可启用全视口居中力）；四边刚度可通过 `wallElasticityStart/Top/End/Bottom` 分别调节。
   - 衍生拷贝：`withAirDamping(...)`、`withScaleBounds(initScale, minScale, maxScale)`、`withWallRepulsionDp(...)`。
 - **`PlanetPhysics`**：
   - `mass`（`2.293f`）：质点惯性质量。
@@ -352,7 +467,7 @@ val rubberPhysics = RubberPhysics.fromPreset(preset)
 <details>
 <summary><b>连线几何、宽卡片长度预算与 <code>DeponderRubberInsets</code> 安全区模式</b></summary>
 
-Deponder 将物理内核的力学平衡与 UI 渲染层的视觉裁剪正交拆分：
+Deponder 将 `deponder-core` 的力学平衡与 UI 渲染层的视觉裁剪正交拆分：
 
 - **`RubberPhysics` 约束两端节点中心的物理间距**：节点在内核中是纯质点，不受卡片自身宽高影响；`naturalLengthDp` 与 `RubberPhysics.auto(...)` 决定的都是两端节点**中心点之间**的平衡距离。
 - **`DeponderRubberInsets` 仅在渲染层裁切视觉端点**：计算连线显示长度时仅沿连线方向扣减安全区距离，既不改变物理受力也不引发容器重排（`visibleSpanPx = max(0f, centerDistancePx - startInsetPx - endInsetPx)`）。
@@ -363,8 +478,8 @@ Deponder 将物理内核的力学平衡与 UI 渲染层的视觉裁剪正交拆�
 | `Default` / `contour(gapDp)` | `CONTOUR` → `CONTOUR` | 沿圆角矩形轮廓裁切并外扩 `gapDp`（默认 `4dp`，亦支持 `contour(startDp, endDp)`） |
 | `None` / `none()` | `NONE` → `NONE` | 直接连接两端节点中心；内置连线在 `NONE` 端不绘制箭头 |
 | `fixed(insetDp)` | `FIXED` → `FIXED` | 按距节点中心的固定 `dp` 距离裁切（亦支持 `fixed(startDp, endDp)`） |
-| `startOnly(gapDp)` | `CONTOUR` → `NONE` | 起点在轮廓外缘断开，终点直连节点中心 |
-| `endOnly(gapDp)` | `NONE` → `CONTOUR` | 起点直连中心，终点箭头停在目标节点轮廓边缘 |
+| `startOnly(gapDp)` | `CONTOUR` → `NONE` | 在 `startId` 轮廓外缘断开，并直连 `endId` 节点中心 |
+| `endOnly(gapDp)` | `NONE` → `CONTOUR` | 从 `startId` 中心出发，终点箭头停在 `endId` 轮廓边缘 |
 
 使用 `withStartNone()`、`withEndNone()`、`withStartContour(gapDp)`、`withEndContour(gapDp)`、`withStartFixed(insetDp)` 与 `withEndFixed(insetDp)` 可单独混合两端模式。
 
@@ -373,7 +488,7 @@ Deponder 将物理内核的力学平衡与 UI 渲染层的视觉裁剪正交拆�
 <details>
 <summary><b>无 UI 物理内核 — <code>io.github.cinpecan:deponder-core:0.7.2</code>（KMP）与 <code>@cinpecan/deponder-core</code>（Web / Node）</b></summary>
 
-**Kotlin Multiplatform（`SimulationWorld`）** — 支持 **Android**、**iOS**、**macOS (`macosArm64`)**、**Desktop (JVM 17)**、**Web (`wasmJs`)** 与 **JS (`browser` / `nodejs`)**：
+**Kotlin Multiplatform（`SimulationWorld`）** — 支持 **Android**、**iOS**、**macOS（`macosArm64`）**、**Desktop（JVM 17）**、**Web（`wasmJs`）** 与 **JS（`browser` / `nodejs`）**：
 
 ```kotlin
 // build.gradle.kts: implementation("io.github.cinpecan:deponder-core:0.7.2")
@@ -381,16 +496,19 @@ val world = SimulationWorld(RootPhysics().toEnvironmentSpec(density))
 world.updateViewport(widthPx, heightPx)
 
 world.syncTopology(
-    planets = listOf(PlanetPhysics().toPlanetSpec("a", density), PlanetPhysics().toPlanetSpec("b", density)),
+    planets = listOf(
+        PlanetPhysics().toPlanetSpec("a", density),
+        PlanetPhysics().toPlanetSpec("b", density),
+    ),
     edges = listOf(RubberPhysics().toRubberSpec("a", "b", density)),
     initialPositionProvider = { Vec2(widthPx * 0.5f, heightPx * 0.5f) },
 )
 // 亦可增量管理：upsertPlanet / upsertRubber / removePlanet / removeRubber
 
 world.unfold()
-val keepStepping = world.step(dtSeconds, scale)
-val body = world.bodies.first()           // x, y, vx, vy, dx, dy
-val pose = world.rubbers.first()          // centerX, centerY, rotationDeg
+val keepStepping = world.step(dtSeconds, scale) // suspend fun — 请在协程中调用，或改用同步的 stepSync(...)
+val body = world.bodies.first()                 // x, y, vx, vy, dx, dy
+val pose = world.rubbers.first()                // centerX, centerY, rotationDeg
 val visiblePx = pose.resolvedLength(DeponderRubberInsets.Default, density)
 ```
 
@@ -398,7 +516,10 @@ val visiblePx = pose.resolvedLength(DeponderRubberInsets.Default, density)
 
 ```ts
 import {
-  DeponderPresets, DeponderWorld, PLANET_SNAPSHOT_STRIDE, RUBBER_SNAPSHOT_STRIDE,
+  DeponderPresets,
+  DeponderWorld,
+  PLANET_SNAPSHOT_STRIDE,
+  RUBBER_SNAPSHOT_STRIDE,
 } from "@cinpecan/deponder-core";
 
 const world = new DeponderWorld(DeponderPresets.balanced, 1.0);
@@ -418,6 +539,17 @@ while (world.stepSync(1 / 60)) {
 ```
 
 </details>
+
+## 从源码构建与测试
+
+- **Kotlin / Android / Compose**：
+  `./gradlew :deponder-core:jvmTest :deponder-compose:desktopTest :deponder:testDebugUnitTest`
+- **Apple SwiftPM（macOS `arm64`，Xcode 16+）**：
+  `./gradlew :deponder-core:assembleDeponderAppleSwiftPackage && DEPONDER_LOCAL_BINARY=1 swift test`
+- **纯网页端（JS 桥接 + npm 包）**：
+  `./gradlew :deponder-web-core:assembleDeponderWebCorePackage && npm --prefix web install && npm --prefix web run build && npm --prefix web test`
+
+**社区与发布**：欢迎通过 [GitHub Issues](https://github.com/cinpeCan/Deponder/issues) 提交缺陷报告或需求建议，版本变更记录见 [GitHub Releases](https://github.com/cinpeCan/Deponder/releases)。
 
 ## 开源协议
 

@@ -1,156 +1,205 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 360" width="960" height="360" role="img" aria-label="Deponder Architecture: 5 Non-Intrusive Operators, Dual-Plane UDF, and One-Shot Topological Unfolding">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 420" width="1000" height="420" role="img" aria-label="Deponder Architecture: Non-Intrusive Spatial Model with 5 Operators and Cross-Platform Frame Lifecycle">
   <defs>
     <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#F6F8FD"/>
-      <stop offset="100%" stop-color="#EDF2FB"/>
+      <stop offset="0%" stop-color="#F8FAFC"/>
+      <stop offset="100%" stop-color="#EFF6FF"/>
     </linearGradient>
     <linearGradient id="indigoGrad" x1="0%" y1="0%" x2="100%" y2="100%">
       <stop offset="0%" stop-color="#4F46E5"/>
-      <stop offset="100%" stop-color="#3949AB"/>
+      <stop offset="100%" stop-color="#3730A3"/>
     </linearGradient>
     <linearGradient id="emeraldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
       <stop offset="0%" stop-color="#10B981"/>
       <stop offset="100%" stop-color="#059669"/>
     </linearGradient>
     <filter id="cardShadow" x="-8%" y="-8%" width="116%" height="124%">
-      <feDropShadow dx="0" dy="3" stdDeviation="5" flood-color="#1E293B" flood-opacity="0.08"/>
+      <feDropShadow dx="0" dy="2.5" stdDeviation="4.5" flood-color="#0F172A" flood-opacity="0.06"/>
     </filter>
-    <marker id="arrowBlue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+    <filter id="nodeShadow" x="-10%" y="-10%" width="120%" height="130%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#0F172A" flood-opacity="0.08"/>
+    </filter>
+    <marker id="arrowSlate" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
       <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#475569"/>
     </marker>
+    <marker id="arrowWall" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#64748B"/>
+    </marker>
     <marker id="arrowIndigo" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#3949AB"/>
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#4F46E5"/>
     </marker>
     <marker id="arrowEmerald" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
       <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#059669"/>
     </marker>
-    <marker id="dimTick" viewBox="0 0 8 8" refX="4" refY="4" markerWidth="6" markerHeight="6" orient="auto">
-      <line x1="4" y1="0" x2="4" y2="8" stroke="#0891B2" stroke-width="1.6"/>
+    <marker id="dimTick" viewBox="0 0 8 10" refX="4" refY="5" markerWidth="6" markerHeight="8" orient="auto">
+      <line x1="4" y1="0.5" x2="4" y2="9.5" stroke="#4F46E5" stroke-width="1.8"/>
     </marker>
   </defs>
 
   <style>
     text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
     .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
-    .panel-title { font-size: 13px; font-weight: 700; fill: #1E293B; }
-    .panel-sub { font-size: 10px; font-weight: 500; fill: #64748B; }
-    .chip-text { font-size: 10.5px; font-weight: 600; fill: #1E293B; }
-    .badge-text { font-size: 9.5px; font-weight: 700; }
-    .small-note { font-size: 9.5px; font-weight: 500; }
+    .panel-title { font-size: 15px; font-weight: 700; fill: #0F172A; }
+    .panel-sub { font-size: 11.5px; font-weight: 500; fill: #64748B; }
+    .node-title { font-size: 12.5px; font-weight: 700; fill: #0F172A; }
+    .stage-title { font-size: 12px; font-weight: 700; }
+    .badge-text { font-size: 11px; font-weight: 700; }
+    .body-text { font-size: 11px; font-weight: 500; }
+    .mono-note { font-size: 11px; font-weight: 600; }
   </style>
 
-  <!-- Outer Canvas (Light card surface ensures crisp rendering on GitHub Light & Dark themes) -->
-  <rect x="2" y="2" width="956" height="356" rx="18" fill="url(#bgGrad)" stroke="#D6DFEE" stroke-width="1.5"/>
+  <!-- Outer Canvas -->
+  <rect x="2" y="2" width="996" height="416" rx="18" fill="url(#bgGrad)" stroke="#CBD5E1" stroke-width="1.5"/>
 
-  <!-- ==================== LEFT PANEL: 5 NON-INTRUSIVE OPERATORS ==================== -->
-  <rect x="18" y="18" width="468" height="324" rx="14" fill="#FFFFFF" stroke="#DCE3F2" stroke-width="1.2" filter="url(#cardShadow)"/>
-  <text x="34" y="42" class="panel-title">Non-Intrusive Spatial Model (5 Symmetric Operators)</text>
-  <text x="34" y="58" class="panel-sub">Zero wrapper layouts — RenderNode / GraphicsLayer / SwiftUI / CSS translate</text>
+  <!-- ==================== LEFT PANEL: NON-INTRUSIVE SPATIAL MODEL ==================== -->
+  <rect x="16" y="16" width="490" height="388" rx="14" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.2" filter="url(#cardShadow)"/>
+  <text x="34" y="43" class="panel-title">Non-Intrusive Spatial Model (5 Operators)</text>
+  <text x="34" y="61" class="panel-sub">Zero wrapper layouts · Layer-only transforms (0 relayout)</text>
 
-  <!-- deponderRoot container box -->
-  <rect x="34" y="72" width="436" height="252" rx="12" fill="#F8FAFF" stroke="#93A5CF" stroke-width="1.5" stroke-dasharray="5 4"/>
-  <rect x="44" y="80" width="214" height="22" rx="6" fill="#EEF2FF" stroke="#C7D2FE" stroke-width="1"/>
-  <text x="54" y="95" class="mono badge-text" fill="#3949AB">deponderRoot (Coordinate Space)</text>
+  <!-- deponderRoot Coordinate Space Container -->
+  <rect x="34" y="74" width="454" height="212" rx="12" fill="#F8FAFF" stroke="#93A5CF" stroke-width="1.5" stroke-dasharray="5 4"/>
 
-  <!-- Wall repulsion cushion arrows -->
-  <line x1="40" y1="205" x2="62" y2="205" stroke="#94A3B8" stroke-width="1.3" marker-end="url(#arrowBlue)"/>
-  <line x1="464" y1="205" x2="442" y2="205" stroke="#94A3B8" stroke-width="1.3" marker-end="url(#arrowBlue)"/>
-  <text x="42" y="222" class="small-note" fill="#64748B">wallRepulsionDp</text>
+  <!-- Subtle symmetric wall cushion zones -->
+  <rect x="36" y="116" width="18" height="158" rx="4" fill="#64748B" fill-opacity="0.07"/>
+  <rect x="468" y="116" width="18" height="158" rx="4" fill="#64748B" fill-opacity="0.07"/>
 
-  <!-- Repulsion halo around Left Planet (:core) -->
-  <circle cx="132" cy="186" r="56" fill="#4F46E5" fill-opacity="0.06" stroke="#4F46E5" stroke-opacity="0.35" stroke-width="1.2" stroke-dasharray="4 3"/>
-  <text x="132" y="254" text-anchor="middle" class="small-note" fill="#4F46E5">repulsionRadiusDp</text>
+  <!-- Top-left deponderRoot badge -->
+  <rect x="44" y="83" width="222" height="22" rx="6" fill="#EEF2FF" stroke="#C7D2FE" stroke-width="1"/>
+  <text x="53" y="98" class="mono badge-text" fill="#3730A3">deponderRoot (Coordinate Space)</text>
 
-  <!-- Repulsion halo + Drag touchSlop ring around Right Planet (:compose) -->
-  <circle cx="372" cy="186" r="56" fill="#7C3AED" fill-opacity="0.06" stroke="#7C3AED" stroke-opacity="0.35" stroke-width="1.2" stroke-dasharray="4 3"/>
-  <circle cx="372" cy="186" r="39" fill="none" stroke="#E11D48" stroke-opacity="0.5" stroke-width="1.1" stroke-dasharray="2 2"/>
+  <!-- Top-right wallRepulsionDp badge with clean leader to right wall cushion -->
+  <rect x="358" y="83" width="126" height="22" rx="6" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="1"/>
+  <text x="421" y="98" text-anchor="middle" class="mono badge-text" fill="#475569">wallRepulsionDp</text>
+  <line x1="477" y1="105" x2="477" y2="116" stroke="#94A3B8" stroke-width="1.2" stroke-dasharray="2 2"/>
 
-  <!-- Left Planet UI Card (:core) -->
-  <rect x="86" y="164" width="92" height="44" rx="12" fill="#FFFFFF" stroke="#3949AB" stroke-width="2" filter="url(#cardShadow)"/>
-  <circle cx="101" cy="186" r="4.5" fill="#4F46E5"/>
-  <text x="112" y="190" class="mono chip-text">:core</text>
-  <rect x="80" y="138" width="104" height="19" rx="9.5" fill="#3949AB"/>
-  <text x="132" y="151" text-anchor="middle" class="mono badge-text" fill="#FFFFFF">deponderPlanet</text>
+  <!-- Symmetric wall cushion arrows -->
+  <line x1="40" y1="196" x2="67" y2="196" stroke="#64748B" stroke-width="1.5" marker-end="url(#arrowWall)"/>
+  <line x1="482" y1="196" x2="455" y2="196" stroke="#64748B" stroke-width="1.5" marker-end="url(#arrowWall)"/>
 
-  <!-- Right Planet UI Card (:compose) -->
-  <rect x="320" y="164" width="104" height="44" rx="12" fill="#FFFFFF" stroke="#C7D2FE" stroke-width="1.5" filter="url(#cardShadow)"/>
-  <circle cx="335" cy="186" r="4.5" fill="#7C3AED"/>
-  <text x="346" y="190" class="mono chip-text">:compose</text>
-  <rect x="320" y="138" width="104" height="19" rx="9.5" fill="#7C3AED"/>
-  <text x="372" y="151" text-anchor="middle" class="mono badge-text" fill="#FFFFFF">deponderPlanet</text>
-  <rect x="321" y="216" width="102" height="19" rx="9.5" fill="#FFF1F2" stroke="#FDA4AF" stroke-width="1"/>
-  <text x="372" y="229" text-anchor="middle" class="mono badge-text" fill="#BE123C">deponderDrag</text>
-  <text x="372" y="248" text-anchor="middle" class="small-note" fill="#BE123C">touchSlop click-safe</text>
+  <!-- Repulsion halo around Node A -->
+  <circle cx="134" cy="196" r="54" fill="#4F46E5" fill-opacity="0.06" stroke="#4F46E5" stroke-opacity="0.38" stroke-width="1.3" stroke-dasharray="4 3"/>
+  <text x="134" y="271" text-anchor="middle" class="mono-note" fill="#4338CA">repulsionRadiusDp</text>
 
-  <!-- Endpoint Safe-Area (DeponderRubberInsets) annotations -->
-  <rect x="178" y="176" width="14" height="20" rx="3" fill="#ECFEFF" stroke="#06B6D4" stroke-width="1" stroke-dasharray="2 2"/>
-  <rect x="306" y="176" width="14" height="20" rx="3" fill="#ECFEFF" stroke="#06B6D4" stroke-width="1" stroke-dasharray="2 2"/>
+  <!-- Single clean repulsion halo around Node B -->
+  <circle cx="388" cy="196" r="54" fill="#7C3AED" fill-opacity="0.06" stroke="#7C3AED" stroke-opacity="0.38" stroke-width="1.3" stroke-dasharray="4 3"/>
 
-  <!-- Rubber + Stretch connector line & label -->
-  <line x1="194" y1="186" x2="304" y2="186" stroke="#475569" stroke-width="2" marker-start="url(#arrowBlue)" marker-end="url(#arrowBlue)"/>
-  <rect x="219" y="176" width="60" height="20" rx="6" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
-  <text x="249" y="189.5" text-anchor="middle" class="mono badge-text" fill="#1E293B">api link</text>
+  <!-- Node A Card (Pinned) -->
+  <rect x="84" y="170" width="100" height="52" rx="11" fill="#FFFFFF" stroke="#4F46E5" stroke-width="1.8" filter="url(#nodeShadow)"/>
+  <circle cx="102" cy="187" r="4.5" fill="#4F46E5"/>
+  <circle cx="102" cy="187" r="2" fill="#FFFFFF"/>
+  <text x="113" y="191.5" class="node-title">Node A</text>
+  <rect x="106" y="199" width="56" height="17" rx="8.5" fill="#EEF2FF" stroke="#C7D2FE" stroke-width="1"/>
+  <text x="134" y="211" text-anchor="middle" class="body-text" fill="#3730A3">pinned</text>
+  <!-- Top deponderPlanet badge (Node A) -->
+  <rect x="78" y="144" width="112" height="21" rx="10.5" fill="#4338CA"/>
+  <text x="134" y="158.5" text-anchor="middle" class="mono badge-text" fill="#FFFFFF">deponderPlanet</text>
 
-  <!-- Rubber callout & orthogonal braces -->
-  <line x1="249" y1="176" x2="249" y2="146" stroke="#64748B" stroke-width="1" stroke-dasharray="2 2"/>
-  <rect x="186" y="114" width="126" height="30" rx="7" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="1"/>
-  <text x="249" y="127" text-anchor="middle" class="mono badge-text" fill="#0F172A">deponderRubber</text>
-  <text x="249" y="139" text-anchor="middle" class="mono badge-text" fill="#475569">+ deponderStretch</text>
+  <!-- Node B Card (Draggable) -->
+  <rect x="338" y="170" width="100" height="52" rx="11" fill="#FFFFFF" stroke="#A5B4FC" stroke-width="1.6" filter="url(#nodeShadow)"/>
+  <circle cx="356" cy="196" r="4.5" fill="#7C3AED"/>
+  <text x="367" y="200.5" class="node-title">Node B</text>
+  <!-- Subtle drag-grip dots on right of Node B -->
+  <circle cx="422" cy="190" r="1.4" fill="#94A3B8"/>
+  <circle cx="427" cy="190" r="1.4" fill="#94A3B8"/>
+  <circle cx="422" cy="196" r="1.4" fill="#94A3B8"/>
+  <circle cx="427" cy="196" r="1.4" fill="#94A3B8"/>
+  <circle cx="422" cy="202" r="1.4" fill="#94A3B8"/>
+  <circle cx="427" cy="202" r="1.4" fill="#94A3B8"/>
+  <!-- Top deponderPlanet badge (Node B) -->
+  <rect x="332" y="144" width="112" height="21" rx="10.5" fill="#7C3AED"/>
+  <text x="388" y="158.5" text-anchor="middle" class="mono badge-text" fill="#FFFFFF">deponderPlanet</text>
+  <!-- Bottom deponderDrag badge & caption -->
+  <rect x="334" y="229" width="108" height="21" rx="10.5" fill="#FFF1F2" stroke="#FDA4AF" stroke-width="1"/>
+  <text x="388" y="243.5" text-anchor="middle" class="mono badge-text" fill="#BE123C">deponderDrag</text>
+  <text x="388" y="271" text-anchor="middle" class="body-text" fill="#BE123C">touchSlop · click-safe</text>
 
-  <!-- Dimension lines at bottom explaining RubberPhysics (center-to-center) vs DeponderRubberInsets (contour + gap) -->
-  <line x1="132" y1="208" x2="132" y2="242" stroke="#0891B2" stroke-opacity="0.45" stroke-width="1" stroke-dasharray="3 3"/>
-  <line x1="132" y1="258" x2="132" y2="278" stroke="#0891B2" stroke-opacity="0.65" stroke-width="1.1" stroke-dasharray="3 3"/>
-  <line x1="372" y1="252" x2="372" y2="278" stroke="#0891B2" stroke-opacity="0.65" stroke-width="1.1" stroke-dasharray="3 3"/>
-  <line x1="132" y1="274" x2="372" y2="274" stroke="#0891B2" stroke-width="1.3" marker-start="url(#dimTick)" marker-end="url(#dimTick)"/>
-  <text x="252" y="290" text-anchor="middle" class="mono badge-text" fill="#0E7490">RubberPhysics — Center-to-Center Rest Span</text>
-  <text x="252" y="306" text-anchor="middle" class="small-note" fill="#0891B2">DeponderRubberInsets — Layer-Only Contour + Gap Clearance</text>
+  <!-- Cyan Endpoint Safe-Area Clearance Boxes (DeponderRubberInsets) -->
+  <rect x="186" y="184" width="17" height="24" rx="3.5" fill="#ECFEFF" stroke="#06B6D4" stroke-width="1.2" stroke-dasharray="2.5 2"/>
+  <rect x="319" y="184" width="17" height="24" rx="3.5" fill="#ECFEFF" stroke="#06B6D4" stroke-width="1.2" stroke-dasharray="2.5 2"/>
 
-  <!-- ==================== RIGHT PANEL: DUAL-PLANE UDF & UNFOLD PIPELINE ==================== -->
-  <rect x="502" y="18" width="440" height="324" rx="14" fill="#FFFFFF" stroke="#DCE3F2" stroke-width="1.2" filter="url(#cardShadow)"/>
-  <text x="520" y="42" class="panel-title">Dual-Plane UDF &amp; One-Shot unfold() Lifecycle</text>
-  <text x="520" y="58" class="panel-sub">One-shot layout guidance hands off to Newtonian physics &amp; idle sleep</text>
+  <!-- Link Line & Center Chip -->
+  <line x1="206" y1="196" x2="316" y2="196" stroke="#475569" stroke-width="2" marker-start="url(#arrowSlate)" marker-end="url(#arrowSlate)"/>
+  <rect x="237" y="185" width="48" height="22" rx="6" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.1"/>
+  <text x="261" y="200" text-anchor="middle" class="mono badge-text" fill="#0F172A">link</text>
 
-  <!-- Control Plane Card -->
-  <rect x="520" y="72" width="196" height="74" rx="10" fill="#EEF2FF" stroke="#A5B4FC" stroke-width="1.2"/>
-  <text x="530" y="90" class="badge-text" fill="#3730A3">CONTROL PLANE (loopGateFlow)</text>
-  <text x="530" y="106" class="small-note" fill="#312E81">attached &amp;&amp; started &amp;&amp; hasBodies</text>
-  <text x="530" y="120" class="small-note" fill="#312E81">&amp;&amp; energyAwake (distinctUntilChanged)</text>
-  <text x="530" y="136" class="mono badge-text" fill="#4F46E5">VSYNC / DisplayLink / rAF</text>
+  <!-- Top Rubber + Stretch Callout -->
+  <line x1="261" y1="185" x2="261" y2="153" stroke="#64748B" stroke-width="1.2" stroke-dasharray="2.5 2.5"/>
+  <rect x="198" y="118" width="126" height="35" rx="7" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="1"/>
+  <text x="261" y="133" text-anchor="middle" class="mono badge-text" fill="#0F172A">deponderRubber</text>
+  <text x="261" y="148" text-anchor="middle" class="mono-note" fill="#475569">+ deponderStretch</text>
 
-  <!-- Data Plane Card -->
-  <rect x="728" y="72" width="196" height="74" rx="10" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.2"/>
-  <text x="738" y="90" class="badge-text" fill="#0F172A">DATA PLANE (Reducers)</text>
-  <text x="738" y="106" class="small-note" fill="#475569">• Fast-path 120Hz drag / moveTo</text>
-  <text x="738" y="120" class="small-note" fill="#475569">• state.unfold() / controller.unfold()</text>
-  <text x="738" y="136" class="mono badge-text" fill="#475569">Layer-only pose projection</text>
+  <!-- ==================== BOTTOM ORTHOGONAL GEOMETRY CALLOUT ==================== -->
+  <!-- RubberPhysics center-to-center extension lines (behind cyan pill for zero overlap) -->
+  <line x1="134" y1="278" x2="134" y2="360" stroke="#4F46E5" stroke-opacity="0.5" stroke-width="1.2" stroke-dasharray="3 3"/>
+  <line x1="388" y1="278" x2="388" y2="360" stroke="#4F46E5" stroke-opacity="0.5" stroke-width="1.2" stroke-dasharray="3 3"/>
 
-  <!-- Flow arrows down into unfold() / SimulationWorld -->
-  <line x1="618" y1="146" x2="618" y2="168" stroke="#3949AB" stroke-width="1.6" marker-end="url(#arrowIndigo)"/>
-  <line x1="826" y1="146" x2="826" y2="168" stroke="#475569" stroke-width="1.6" marker-end="url(#arrowBlue)"/>
+  <!-- Dotted cyan leader lines connecting both cyan clearance boxes directly to DeponderRubberInsets pill -->
+  <line x1="199" y1="208" x2="199" y2="306" stroke="#06B6D4" stroke-width="1.3" stroke-dasharray="3 2.5"/>
+  <line x1="322" y1="208" x2="322" y2="306" stroke="#06B6D4" stroke-width="1.3" stroke-dasharray="3 2.5"/>
+  <circle cx="199" cy="306" r="2.8" fill="#06B6D4"/>
+  <circle cx="322" cy="306" r="2.8" fill="#06B6D4"/>
 
-  <!-- Stage 1: Transient One-Shot unfold() Box -->
-  <rect x="520" y="172" width="404" height="58" rx="10" fill="url(#indigoGrad)"/>
-  <text x="534" y="191" class="badge-text" fill="#E0E7FF">1. ONE-SHOT TRANSIENT GUIDE (state.unfold() / controller.unfold())</text>
-  <text x="534" y="207" class="small-note" fill="#FFFFFF">Untangles cycles, trees &amp; islands while respecting pinned nodes</text>
-  <text x="534" y="221" class="mono badge-text" fill="#C7D2FE">Pre-layout pending latch · fades out over 0.85s (alphaUnfold → 0)</text>
+  <!-- DeponderRubberInsets Pill -->
+  <rect x="52" y="306" width="418" height="26" rx="7" fill="#ECFEFF" stroke="#67E8F9" stroke-width="1.1"/>
+  <text x="261" y="323" text-anchor="middle" class="body-text" fill="#0891B2"><tspan class="mono badge-text" fill="#0E7490">DeponderRubberInsets</tspan> — Layer-only contour + gap trim</text>
 
-  <!-- Arrow down to Stage 2 -->
-  <line x1="722" y1="230" x2="722" y2="248" stroke="#3949AB" stroke-width="1.6" marker-end="url(#arrowIndigo)"/>
+  <!-- RubberPhysics Center-to-Center Dimension Line & Label -->
+  <line x1="134" y1="355" x2="388" y2="355" stroke="#4F46E5" stroke-width="1.5" marker-start="url(#dimTick)" marker-end="url(#dimTick)"/>
+  <text x="261" y="378" text-anchor="middle" class="body-text" fill="#475569"><tspan class="mono badge-text" fill="#3730A3">RubberPhysics</tspan> — Center-to-center rest span</text>
 
-  <!-- Stage 2: Pure Newtonian Springs + 3-Tier Execution -->
-  <rect x="520" y="252" width="242" height="72" rx="10" fill="#F8FAFC" stroke="#94A3B8" stroke-width="1.2"/>
-  <text x="532" y="270" class="badge-text" fill="#0F172A">2. PURE NEWTONIAN PHYSICS</text>
-  <text x="532" y="286" class="small-note" fill="#475569">1/120s sub-stepping · Hooke + Repulsion</text>
-  <text x="532" y="300" class="small-note" fill="#475569">airDamping (0f = perpetual) · Quadtree</text>
-  <text x="532" y="314" class="small-note" fill="#475569">Parallel Snapshot Evaluation (Dispatchers.Default)</text>
+  <!-- ==================== RIGHT PANEL: CROSS-PLATFORM FRAME LIFECYCLE ==================== -->
+  <rect x="522" y="16" width="462" height="388" rx="14" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.2" filter="url(#cardShadow)"/>
+  <text x="538" y="43" class="panel-title">Cross-Platform Frame Lifecycle</text>
+  <text x="538" y="61" class="panel-sub">Deterministic kernel · Identical behavior on Android, Apple &amp; Web</text>
 
-  <!-- Arrow right to Stage 3 -->
-  <line x1="762" y1="288" x2="782" y2="288" stroke="#059669" stroke-width="1.8" marker-end="url(#arrowEmerald)"/>
+  <!-- Top Row: Host Frame Clock & Wake Triggers -->
+  <rect x="538" y="74" width="199" height="58" rx="10" fill="#EEF2FF" stroke="#C7D2FE" stroke-width="1.2"/>
+  <circle cx="553" cy="93" r="3.5" fill="#4F46E5"/>
+  <text x="563" y="97" class="stage-title" fill="#312E81">Host Frame Clock</text>
+  <text x="550" y="117" class="mono-note" fill="#4338CA">VSYNC · CADisplayLink · rAF</text>
 
-  <!-- Stage 3: Idle Sleep -->
-  <rect x="786" y="252" width="138" height="72" rx="10" fill="url(#emeraldGrad)"/>
-  <circle cx="801" cy="271" r="4" fill="#A7F3D0"/>
-  <text x="810" y="275" class="badge-text" fill="#FFFFFF">3. IDLE SLEEP</text>
-  <text x="798" y="294" class="mono badge-text" fill="#ECFDF5">Loop Suspended</text>
-  <text x="798" y="310" class="small-note" fill="#D1FAE5">Dual |v| &amp; |a| gate</text>
+  <rect x="749" y="74" width="199" height="58" rx="10" fill="#ECFDF5" stroke="#A7F3D0" stroke-width="1.2"/>
+  <circle cx="764" cy="93" r="3.5" fill="#10B981"/>
+  <text x="774" y="97" class="stage-title" fill="#065F46">Wake Triggers</text>
+  <text x="761" y="117" class="mono-note" fill="#047857">Topology · Drag · unfold()</text>
+
+  <!-- Down arrows into Stage 1 -->
+  <line x1="637" y1="132" x2="637" y2="151" stroke="#4F46E5" stroke-width="1.6" marker-end="url(#arrowIndigo)"/>
+  <line x1="848" y1="132" x2="848" y2="151" stroke="#059669" stroke-width="1.6" marker-end="url(#arrowEmerald)"/>
+
+  <!-- Stage 1: Optional One-Shot unfold() -->
+  <rect x="538" y="155" width="410" height="66" rx="11" fill="url(#indigoGrad)"/>
+  <text x="554" y="175" class="stage-title" fill="#FFFFFF">1. Optional One-Shot unfold()</text>
+  <text x="554" y="194" class="body-text" fill="#EEF2FF">Untangles cycles, trees &amp; islands (respects pinned nodes)</text>
+  <text x="554" y="211" class="mono-note" fill="#C7D2FE">Pre-layout latch · smooth 0.85s handoff to physics</text>
+
+  <!-- Down arrow Stage 1 -> Stage 2 -->
+  <line x1="743" y1="221" x2="743" y2="237" stroke="#4F46E5" stroke-width="1.6" marker-end="url(#arrowIndigo)"/>
+
+  <!-- Stage 2: 1/120s Newtonian Physics & Quadtree -->
+  <rect x="538" y="241" width="410" height="66" rx="11" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.2"/>
+  <text x="554" y="261" class="stage-title" fill="#0F172A">2. 1/120s Newtonian Physics &amp; Quadtree</text>
+  <text x="554" y="280" class="body-text" fill="#334155">Frame-rate-independent sub-steps · Hooke + repulsion</text>
+  <text x="554" y="297" class="mono-note" fill="#475569">Exponential airDamping · Hybrid Quadtree (N &gt;= 64)</text>
+
+  <!-- Down arrow Stage 2 -> Stage 3 -->
+  <line x1="650" y1="307" x2="650" y2="323" stroke="#475569" stroke-width="1.6" marker-end="url(#arrowSlate)"/>
+
+  <!-- Stage 3: Layer-Only Transform -->
+  <rect x="538" y="327" width="224" height="62" rx="11" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.2"/>
+  <text x="550" y="346" class="stage-title" fill="#0F172A">3. Layer-Only Transform</text>
+  <text x="550" y="364" class="mono-note" fill="#334155">GraphicsLayer · RenderNode</text>
+  <text x="550" y="380" class="body-text" fill="#475569">SwiftUI · CSS translate (0 relayout)</text>
+
+  <!-- Horizontal arrow Stage 3 -> Stage 4 -->
+  <line x1="762" y1="358" x2="777" y2="358" stroke="#059669" stroke-width="1.7" marker-end="url(#arrowEmerald)"/>
+
+  <!-- Stage 4: Idle Sleep -->
+  <rect x="781" y="327" width="167" height="62" rx="11" fill="url(#emeraldGrad)"/>
+  <circle cx="796" cy="342.5" r="3.8" fill="#A7F3D0"/>
+  <text x="805" y="346.5" class="stage-title" fill="#FFFFFF">4. Idle Sleep</text>
+  <text x="793" y="364" class="mono-note" fill="#ECFDF5">0% CPU · Loop paused</text>
+  <text x="793" y="380" class="body-text" fill="#D1FAE5">Wakes instantly on input</text>
+
+  <!-- Clean dashed wake-return arrow: Idle Sleep -> Wake Triggers (dedicated right channel, zero text crossings) -->
+  <path d="M 948 358 L 958 358 Q 966 358 966 350 L 966 111 Q 966 103 958 103 L 951 103" fill="none" stroke="#059669" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#arrowEmerald)"/>
 </svg>
